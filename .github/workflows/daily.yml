@@ -37,14 +37,6 @@ jobs:
         run: python build_fixed.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          SMTP_HOST: ${{ vars.SMTP_HOST }}
-          SMTP_PORT: ${{ vars.SMTP_PORT }}
-          SMTP_TLS: ${{ vars.SMTP_TLS }}
-          MAIL_TO: ${{ vars.MAIL_TO }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
-          PAGES_URL: ${{ vars.PAGES_URL }}
       - name: Remember what was shown
         run: |
           git config user.name "daily-bot"

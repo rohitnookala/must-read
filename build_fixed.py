@@ -6,8 +6,6 @@ Dependencies:
 import calendar
 import datetime as dt
 import html
-import smtplib
-from email.message import EmailMessage
 import json
 import os
 import re
@@ -423,168 +421,127 @@ def choose(items, marks):
     return evaluate(items, marks)[0]
 
 
-def render(picks, today, category, rows=None):
-    if picks:
-        top = "".join(
-            f'<li><a href="{html.escape(p["link"], quote=True)}">{html.escape(p["title"])}</a>'
-            f' — <a href="{html.escape(p["link"], quote=True)}">Read it →</a>'
-            f'<br><small>{html.escape(p["source"])} · {p["insight"]}/50 insight + '
-            f'{p["factual"]}/50 factual = {p["score"]}/100 · ~{p["minutes"]} min '
-            f'({p["words"]} words)</small>'
-            f'<br>{html.escape(p["why"])}'
-            f'<br><small>Evidence: {html.escape(p["evidence"])}</small></li>'
-            for p in picks
-        )
-        lead = f"<ol>{top}</ol>"
-    else:
-        lead = ("<p>No piece passed the quality bar today; yesterday's page stays up."
-                " See all scored candidates below.</p>")
-
-    table = ""
-    if rows:
-        lines = "".join(
-            f'<tr{" style=\"font-weight:600\"" if r["selected"] else ""}>'
-            f'<td>{r["score"] if r["score"] is not None else "-"}</td>'
-            f'<td>{r["insight"]}+{r["factual"]}</td>'
-            f'<td>{r["words"]}w / ~{r["minutes"]}m</td>'
-            f'<td><a href="{html.escape(r["link"], quote=True)}">{html.escape(r["title"])}</a>'
-            f'<br><small>{html.escape(r["source"])} · {html.escape(r["status"])}</small></td></tr>'
-            for r in rows
-        )
-        table = (f'<details open><summary>All scored candidates ({len(rows)})</summary>'
-                 '<table><tr><th>Score</th><th>Ins+Fac</th><th>Length</th><th>Piece</th></tr>'
-                 f'{lines}</table></details>')
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Must read</title>
-<style>:root{{color-scheme:light dark}}body{{font:18px/1.5 system-ui;max-width:740px;margin:auto;padding:20px}}
-li{{margin:22px 0}}small{{opacity:.8}}a{{color:inherit}}details{{margin-top:32px}}
-table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{text-align:left;padding:8px;border-bottom:1px solid #8884}}
-summary{{cursor:pointer;font-weight:600}}</style></head><body>
-<h1>Must read</h1><p>{today:%A, %d %b %Y} · {html.escape(category)}</p>{lead}{table}
-</body></html>
+PAGE_CSS = """
+:root{color-scheme:light dark;--bg:#faf8f4;--surface:#fffdf9;--ink:#1d1b18;--muted:#6c655c;
+--line:#e7e1d7;--accent:#b5502a;--accent-soft:#f9ece5;--good:#2f6f52;--shadow:0 12px 36px rgba(29,27,24,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--ink:#f2ede4;--muted:#a9a095;
+--line:#322e29;--accent:#e58a62;--accent-soft:#2f231d;--good:#7cc6a2;--shadow:0 12px 36px rgba(0,0,0,.3)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px 64px}
+header{padding:52px 0 28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(34px,7vw,48px)/1.12 Georgia,"Iowan Old Style","Times New Roman",serif;margin:10px 0 12px;letter-spacing:-.02em}
+.date{color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 11px;font-size:12px;font-weight:600;letter-spacing:.03em}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:26px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.card h2{font:700 clamp(24px,5vw,31px)/1.22 Georgia,"Iowan Old Style",serif;margin:0 0 10px;letter-spacing:-.01em}
+.card h2 a{color:var(--ink);text-decoration:none}
+.card h2 a:hover{color:var(--accent)}
+.meta{color:var(--muted);font-size:14px;margin:0 0 18px}
+.scores{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 20px}
+.badge{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:10px;padding:7px 13px;font-weight:700;font-size:18px;line-height:1}
+.badge span{font-size:11px;font-weight:600;opacity:.85}
+.axes{display:flex;gap:16px;flex:1;min-width:210px}
+.axis{flex:1}
+.axis label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--good);border-radius:999px}
+.prose p{margin:0 0 12px}
+.prose .label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.evidence{color:var(--muted);font-size:14px;border-left:2px solid var(--line);padding-left:12px}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:13px 22px;border-radius:12px}
+.cta:hover{filter:brightness(.93)}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;color:var(--muted)}
+details{margin-top:44px;border-top:1px solid var(--line);padding-top:22px}
+summary{cursor:pointer;font-size:15px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;color:var(--muted);font-weight:400}
+details[open] summary::after{content:"\2212"}
+.candidates{margin-top:18px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;align-items:start}
+.row.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
+.row .num{font:700 20px/1.2 Georgia,serif;color:var(--accent)}
+.row .num small{display:block;font:500 11px/1.4 -apple-system,sans-serif;color:var(--muted);margin-top:3px}
+.row a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.row a:hover{color:var(--accent);text-decoration:underline}
+.row .sub{color:var(--muted);font-size:12px;margin-top:4px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-right:6px;background:var(--line);color:var(--muted)}
+.tag.pick{background:var(--accent);color:#fff}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media(max-width:520px){header{padding:36px 0 22px}.card{padding:22px 18px}.cta{width:100%;justify-content:center}.row{grid-template-columns:54px 1fr;gap:10px;padding:12px}}
+@media print{.cta,details{display:none}body{background:#fff}}
 """
 
 
-def digest_message(picks, rows, today, category):
-    """Build a multipart morning digest with the pick(s), link, and all scores."""
-    title = f"Must read — {today:%A, %d %b %Y} ({category})"
-    n = len(picks)
-    subject = f"{title} — {n} pick" if n == 1 else f"{title} — {n} picks"
-    page_url = os.environ.get("PAGES_URL", "").strip()
-    if not page_url:
-        repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
-        if "/" in repo:
-            owner, name = repo.split("/", 1)
-            page_url = (f"https://{owner}.github.io/"
-                        if name.lower() == f"{owner.lower()}.github.io"
-                        else f"https://{owner}.github.io/{name}/")
-
-    text = [title, ""]
+def render(picks, today, category, rows=None):
+    """Render a calm, mobile-first editorial reading page."""
     if picks:
-        text.append("TODAY'S PICK" if n == 1 else "TODAY'S PICKS")
+        cards = []
         for i, p in enumerate(picks, 1):
-            text += [
-                f"{i}. {p['title']}",
-                f"   {p['source']} · {p['insight']}/50 insight + {p['factual']}/50 factual "
-                f"= {p['score']}/100 · ~{p['minutes']} min ({p['words']} words)",
-                f"   Why: {p['why']}",
-                f"   Evidence: {p['evidence']}",
-                f"   Read it: {p['link']}",
-                "",
-            ]
+            url = html.escape(p["link"], quote=True)
+            kicker = "Today's pick" if len(picks) == 1 else f"Pick {i} of {len(picks)}"
+            ins_pct = min(100, p["insight"] * 2)
+            fac_pct = min(100, p["factual"] * 2)
+            cards.append(
+                f'<li class="card"><div class="kicker">{html.escape(kicker)}</div>\n'
+                f'<h2><a href="{url}">{html.escape(p["title"])}</a></h2>\n'
+                f'<p class="meta">{html.escape(p["source"])} · ~{p["minutes"]} min read '
+                f'({p["words"]:,} words) · {p["insight"]}/50 insight + {p["factual"]}/50 '
+                f'factual = {p["score"]}/100</p>\n'
+                f'<div class="scores"><div class="badge">{p["score"]}<span>/100</span></div>\n'
+                f'<div class="axes"><div class="axis"><label>Insight '
+                f'<span>{p["insight"]}/50</span></label><div class="bar">'
+                f'<i style="width:{ins_pct}%"></i></div></div>\n'
+                f'<div class="axis"><label>Factual '
+                f'<span>{p["factual"]}/50</span></label><div class="bar">'
+                f'<i style="width:{fac_pct}%"></i></div></div></div></div>\n'
+                f'<div class="prose"><div class="label">Why it is worth your time</div>'
+                f'<p>{html.escape(p["why"])}</p>\n'
+                f'<div class="label">Evidence</div>'
+                f'<p class="evidence">{html.escape(p["evidence"])}</p></div>\n'
+                f'<a class="cta" href="{url}">Read the essay →</a></li>'
+            )
+        lead = f'<ol class="picks">{"".join(cards)}</ol>'
     else:
-        text += ["No piece passed the quality bar today.", ""]
-    text.append(f"ALL SCORED CANDIDATES ({len(rows)})")
-    for r in rows:
-        score = f"{r['score']:3d}" if r["score"] is not None else "  -"
-        text.append(f"  {score} | {r['insight']:2d}+{r['factual']:2d} | {r['words']:5d}w | "
-                    f"~{r['minutes']:2d}m | {r['status']} | {r['title']}")
-        text.append(f"       {r['link']}")
-    if page_url:
-        text += ["", f"Published page: {page_url}"]
+        lead = ('<div class="empty"><p>No qualifying read yet today — no piece passed '
+                "the quality bar. Yesterday's pick stays up; check the scored "
+                "candidates below.</p></div>")
 
-    pick_html = ""
-    if picks:
-        cards = "".join(
-            f'<div style="border:2px solid #4a90d9;border-radius:8px;padding:16px;margin:18px 0">'
-            f'<h2 style="margin:0 0 6px">{"Today&#39;s pick" if n == 1 else f"Pick {i}"}: '
-            f'<a href="{html.escape(p["link"], quote=True)}">{html.escape(p["title"])}</a></h2>'
-            f'<p style="margin:4px 0">{html.escape(p["source"])} · '
-            f'{p["insight"]}/50 insight + {p["factual"]}/50 factual = '
-            f'<b>{p["score"]}/100</b> · ~{p["minutes"]} min ({p["words"]} words)</p>'
-            f'<p style="margin:4px 0">{html.escape(p["why"])}</p>'
-            f'<p style="margin:4px 0;color:#666">Evidence: {html.escape(p["evidence"])}</p>'
-            f'<p style="margin:12px 0 0"><a href="{html.escape(p["link"], quote=True)}" '
-            f'style="background:#4a90d9;color:#fff;padding:8px 14px;border-radius:5px;'
-            f'text-decoration:none">Read it →</a></p></div>'
-            for i, p in enumerate(picks, 1)
-        )
-        pick_html = cards
-    else:
-        pick_html = "<p>No piece passed the quality bar today.</p>"
+    candidate_rows = ""
+    if rows:
+        lines = []
+        for r in rows:
+            score = r["score"] if r["score"] is not None else "–"
+            sub = (f'{r["insight"]}+{r["factual"]} · {r["words"]}w / ~{r["minutes"]}m '
+                   f'· {html.escape(r["source"])}')
+            tag = ('<span class="tag pick">PICK</span>' if r["selected"]
+                   else f'<span class="tag">{html.escape(r["status"])}</span>')
+            lines.append(
+                f'<div class="row{" top" if r["selected"] else ""}">'
+                f'<div class="num">{score}<small>of 100</small></div><div>{tag}'
+                f'<a href="{html.escape(r["link"], quote=True)}">'
+                f'{html.escape(r["title"])}</a><div class="sub">{sub}</div></div></div>'
+            )
+        candidate_rows = (f'<details open><summary>All scored candidates ({len(rows)})</summary>'
+                          f'<div class="candidates">{"".join(lines)}</div></details>')
 
-    table_rows = "".join(
-        f'<tr style="{"font-weight:600" if r["selected"] else ""}">'
-        f'<td style="padding:6px 8px;border-bottom:1px solid #ddd">'
-        f'{r["score"] if r["score"] is not None else "-"}</td>'
-        f'<td style="padding:6px 8px;border-bottom:1px solid #ddd">'
-        f'{r["insight"]}+{r["factual"]}</td>'
-        f'<td style="padding:6px 8px;border-bottom:1px solid #ddd">'
-        f'{r["words"]}w / ~{r["minutes"]}m</td>'
-        f'<td style="padding:6px 8px;border-bottom:1px solid #ddd">'
-        f'<a href="{html.escape(r["link"], quote=True)}">{html.escape(r["title"])}</a>'
-        f'<br><small>{html.escape(r["source"])} · {html.escape(r["status"])}</small></td></tr>'
-        for r in rows
-    )
-    page_link = (f'<p><a href="{html.escape(page_url, quote=True)}">Published page</a></p>'
-                 if page_url else "")
-    markup = f"""<!doctype html><html><body style="font:16px/1.5 system-ui,sans-serif;
-color:#222;max-width:680px;margin:auto;padding:12px">
-<h1 style="margin-bottom:0">Must read</h1><p style="color:#666">{today:%A, %d %b %Y} · {html.escape(category)}</p>
-{pick_html}
-<h3>All scored candidates ({len(rows)})</h3>
-<table style="border-collapse:collapse;width:100%;font-size:14px">
-<tr><th style="text-align:left">Score</th><th style="text-align:left">Ins+Fac</th>
-<th style="text-align:left">Length</th><th style="text-align:left">Piece</th></tr>
-{table_rows}</table>{page_link}</body></html>"""
-
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg.set_content("\n".join(text))
-    msg.add_alternative(markup, subtype="html")
-    return msg
-
-
-def send_digest(picks, rows, today, category):
-    """Send the morning digest via SMTP; no-op if SMTP secrets aren't configured."""
-    host = (os.environ.get("SMTP_HOST") or "smtp.gmail.com").strip()
-    port = int(os.environ.get("SMTP_PORT") or 587)
-    user = os.environ.get("SMTP_USER", "").strip()
-    password = os.environ.get("SMTP_PASS", "").strip()
-    recipient = os.environ.get("MAIL_TO", "").strip() or user
-    sender = os.environ.get("MAIL_FROM", "").strip() or user
-    if not (user and password and recipient):
-        print("SMTP not configured; skipping email.", flush=True)
-        return False
-    msg = digest_message(picks, rows, today, category)
-    msg["From"] = sender
-    msg["To"] = recipient
-    try:
-        if (os.environ.get("SMTP_TLS") or "starttls").strip().lower() == "ssl":
-            with smtplib.SMTP_SSL(host, port, timeout=25) as smtp:
-                smtp.login(user, password)
-                smtp.send_message(msg)
-        else:
-            with smtplib.SMTP(host, port, timeout=25) as smtp:
-                smtp.starttls()
-                smtp.login(user, password)
-                smtp.send_message(msg)
-        print("Sent morning digest to", recipient, flush=True)
-        return True
-    except (smtplib.SMTPException, OSError) as exc:
-        print("Could not send email:", exc, flush=True)
-        return False
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="One thoughtfully chosen daily read with scores and links.">
+<title>Must read — {today:%d %b %Y}</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23b5502a'/><text x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='Georgia'>M</text></svg>">
+<style>{PAGE_CSS}</style></head><body><div class="wrap">
+<header><div class="eyebrow">Must read · daily</div>
+<h1>One good read<br>for today.</h1>
+<div class="date"><span>{today:%A, %d %b %Y}</span><span class="pill">{html.escape(category)}</span></div>
+</header><main>{lead}{candidate_rows}</main>
+<footer>Curated automatically from hand-picked feeds · Weekdays: investing, business, strategy &amp; thinking · Weekends: science, CS &amp; fascinating ideas</footer>
+</div></body></html>
+"""
 
 
 def write_page(content):
@@ -620,36 +577,17 @@ def self_test():
             raise AssertionError("FAILED: " + label)
         print("  PASS:", label, flush=True)
 
-    mail_keys = ("SMTP_USER", "SMTP_PASS", "MAIL_TO", "PAGES_URL", "MAIL_FROM",
-                 "SMTP_HOST", "SMTP_PORT", "SMTP_TLS")
     orig = {
         "fetch_bytes": fetch_bytes,
         "parse": feedparser.parse,
         "post": requests.post,
-        "smtp": smtplib.SMTP,
         "kind": kind,
         "FEEDS": FEEDS,
         "cwd": os.getcwd(),
         "key": os.environ.get("GEMINI_API_KEY"),
-        "env": {k: os.environ.get(k) for k in mail_keys},
     }
     current_feed = {"url": None}
     score_plan = {"marks": {}}
-    sent = []
-
-    class FakeSMTP:
-        def __init__(self, host, port, timeout=25):
-            self.host, self.port = host, port
-        def __enter__(self):
-            return self
-        def __exit__(self, *args):
-            return False
-        def starttls(self):
-            pass
-        def login(self, user, password):
-            pass
-        def send_message(self, msg):
-            sent.append(msg)
 
     def make_article(title, words=3300):
         unit = "measured evidence from primary records supports this mechanism"
@@ -704,13 +642,9 @@ def self_test():
         globals()["fetch_bytes"] = fake_fetch_bytes
         feedparser.parse = fake_parse
         requests.post = fake_post
-        smtplib.SMTP = FakeSMTP
         globals()["kind"] = lambda day: "weekday"
         globals()["FEEDS"] = {"weekday": [("SelfTest Feed", "https://feed.test/1")]}
         os.environ["GEMINI_API_KEY"] = "SELF_TEST_KEY"
-        os.environ.update({"SMTP_USER": "bot@example.test", "SMTP_PASS": "fake-pass",
-                           "MAIL_TO": "me@example.test",
-                           "PAGES_URL": "https://example.test/must-read/"})
 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             os.chdir(d)
@@ -761,24 +695,15 @@ def self_test():
                   "47/50 insight + 48/50 factual = 95/100" in page
                   and "Primary dataset." in page and "~15 min" in page)
             check("records all evaluated candidates in history", len(hist) == 3)
-            check("excludes rejected items from top picks", "<ol>" in page
+            check("excludes rejected items from top picks", '<ol class="picks">' in page
                   and "Essay Two" not in page.split("</ol>")[0])
             check("page lists all scored candidates with pick link",
                   "All scored candidates (3)" in page
-                  and "https://example.test/one" in page)
-            text_part = sent[-1].get_body(preferencelist=("plain",)).get_content()
-            html_part = sent[-1].get_body(preferencelist=("html",)).get_content()
-            check("sends morning email with pick link and all scores",
-                  len(sent) == 1 and "Read it: https://example.test/one" in text_part
-                  and "47/50 insight + 48/50 factual = 95/100" in text_part
-                  and "ALL SCORED CANDIDATES (3)" in text_part
-                  and "https://example.test/three" in text_part
-                  and "Published page: https://example.test/must-read/" in text_part)
-            check("email HTML has linked pick card and score table",
-                  "Read it →" in html_part and "All scored candidates (3)" in html_part
-                  and "https://example.test/one" in html_part)
-            check("email subject has date and pick count",
-                  "1 pick" in sent[-1]["Subject"] and "me@example.test" in sent[-1]["To"])
+                  and "https://example.test/one" in page
+                  and "https://example.test/three" in page)
+            check("page has direct Read the essay button and responsive styling",
+                  "Read the essay →" in page and "viewport" in page
+                  and "prefers-color-scheme:dark" in page)
 
             print("Self-test: ties at the top", flush=True)
             os.remove("history.json")
@@ -790,9 +715,8 @@ def self_test():
             check("main() succeeds", main([]) == 0)
             page = open("site/index.html", encoding="utf-8").read()
             check("shows both tied pieces in reading order",
-                  page.count("<li>") == 2
+                  page.count('<li class="card">') == 2
                   and page.index("Essay One") < page.index("Essay Two"))
-            check("email announces both tied picks", "2 picks" in sent[-1]["Subject"])
 
             print("Self-test: decent piece passes lowered gate", flush=True)
             os.remove("history.json")
@@ -805,7 +729,7 @@ def self_test():
             page = open("site/index.html", encoding="utf-8").read()
             check("selects 77/100 piece",
                   "38/50 insight + 39/50 factual = 77/100" in page
-                  and page.count("<li>") == 1)
+                  and page.count('<li class="card">') == 1)
 
             print("Self-test: repeat suppression", flush=True)
             before = open("site/index.html", encoding="utf-8").read()
@@ -814,18 +738,22 @@ def self_test():
                   open("site/index.html", encoding="utf-8").read() == before)
 
             print("Self-test: no pick passes quality gate", flush=True)
+            score_plan["marks"] = {i: (20, 20, False) for i in range(3)}
             os.remove("history.json")
             os.remove("site/index.html")
-            score_plan["marks"] = {i: (20, 20, False) for i in range(3)}
+            check("creates styled placeholder page on fresh repo",
+                  main([]) == 0
+                  and "No qualifying read yet" in open("site/index.html",
+                                                       encoding="utf-8").read()
+                  and "Read the essay →" not in open("site/index.html",
+                                                     encoding="utf-8").read())
+            before = open("site/index.html", encoding="utf-8").read()
+            os.remove("history.json")
             check("main() succeeds", main([]) == 0)
-            check("creates placeholder page on fresh repo",
-                  "No qualifying read yet" in open("site/index.html", encoding="utf-8").read())
+            check("keeps existing page on a no-pick day",
+                  open("site/index.html", encoding="utf-8").read() == before)
             check("history still populated",
                   len(json.load(open("history.json", encoding="utf-8"))) == 3)
-            check("morning email still sent on a no-pick day",
-                  "0 picks" in sent[-1]["Subject"]
-                  and "ALL SCORED CANDIDATES (3)" in sent[-1].get_body(
-                      preferencelist=("plain",)).get_content())
 
             print("Self-test: choose() quality rules", flush=True)
             fake_items = [{"title": "A", "link": "https://example.test/a", "source": "S",
@@ -853,14 +781,8 @@ def self_test():
         globals()["fetch_bytes"] = orig["fetch_bytes"]
         feedparser.parse = orig["parse"]
         requests.post = orig["post"]
-        smtplib.SMTP = orig["smtp"]
         globals()["kind"] = orig["kind"]
         globals()["FEEDS"] = orig["FEEDS"]
-        for k, v in orig["env"].items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
         if orig["key"] is None:
             os.environ.pop("GEMINI_API_KEY", None)
         else:
@@ -883,14 +805,12 @@ def main(argv=None):
     # git add or upload-pages-artifact, even if today has no qualifying pick.
     if not os.path.exists("history.json"):
         save_history([])
-    if not os.path.isfile("site/index.html"):
-        write_page("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">"
-                   "<title>Must read</title><h1>Must read</h1>"
-                   "<p>No qualifying read yet. Check back tomorrow.</p></html>\n")
-    history = load_history()
-    seen = set(history)
     today = dt.datetime.now(IST).date()
     category = kind(today)
+    if not os.path.isfile("site/index.html"):
+        write_page(render([], today, category))
+    history = load_history()
+    seen = set(history)
     print("India date:", today, "category:", category, flush=True)
 
     feeds = FEEDS[category]
@@ -904,14 +824,12 @@ def main(argv=None):
     if not items:
         save_history(history)
         print("No new articles; keeping yesterday's page.", flush=True)
-        send_digest([], [], today, category)
         return 0
 
     marks = score(items)
     if not marks:
         save_history(history)
         print("Gemini returned no scores; keeping yesterday's page.", flush=True)
-        send_digest([], [], today, category)
         return 0
 
     picks, rows = evaluate(items, marks)
@@ -923,14 +841,12 @@ def main(argv=None):
         save_history(history + considered)
         print(f"No piece passed the {MIN_TOTAL}/100 ({MIN_AXIS}+{MIN_AXIS}) quality bar; "
               "keeping yesterday's page.", flush=True)
-        send_digest([], rows, today, category)
         return 0
 
     write_page(render(picks, today, category, rows))
     # Record every candidate we evaluated so nothing repeats on later days.
     save_history(history + considered)
     print("Saved", len(picks), "picks:", ", ".join(p["title"][:60] for p in picks), flush=True)
-    send_digest(picks, rows, today, category)
     return 0
 
 
