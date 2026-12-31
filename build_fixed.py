@@ -1124,9 +1124,10 @@ def main(argv=None):
         print(f"  scored {r['insight']:2d}+{r['factual']:2d}={score_txt} | "
               f"{r['words']:5d}w | {r['status']:14s} | {r['title'][:70]}", flush=True)
     if not picks:
+        write_page(render([], today, category, rows))
         save_history(history + considered)
         print(f"No piece passed the {MIN_TOTAL}/100 ({MIN_AXIS}+{MIN_AXIS}) quality bar; "
-              "keeping yesterday's page.", flush=True)
+              "showing all scored candidates and keeping yesterday's pick.", flush=True)
         return 0
 
     write_page(render(picks, today, category, rows))

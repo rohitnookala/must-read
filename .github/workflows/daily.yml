@@ -43,12 +43,12 @@ jobs:
         run: |
           git config user.name "daily-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add -- history.json
+          git add -- history.json site/index.html
           if git diff --cached --quiet; then
-            echo "history.json unchanged"
+            echo "history and page unchanged"
             exit 0
           fi
-          git commit -m "history: record shown links"
+          git commit -m "daily: update page and history"
           for i in 1 2 3; do
             if git push; then exit 0; fi
             git pull --rebase
