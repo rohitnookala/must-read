@@ -30,7 +30,7 @@ WPM = 220                 # words per minute for reading-time estimate
 TARGET_MINUTES = 15       # preferred length, used as tie-breaker
 MIN_WORDS = 600           # shorter than this is a teaser, not a 15-min read
 MAX_TEXT_CHARS = 6000     # cap per piece sent to Gemini (free-tier TPM)
-MAX_CANDIDATES = 8        # cap total pieces per Gemini call
+MAX_CANDIDATES = 12       # cap total pieces per Gemini call
 MIN_TOTAL = 75            # quality gate: insight + factual (calibrated on live feeds)
 MIN_AXIS = 35             # quality gate on EACH of the two 50-point axes
 MAX_BYTES = 2_000_000
@@ -370,11 +370,17 @@ def page_text(link, backup):
     return max(full, snippet, key=lambda s: len(s.split()))[:40000]
 
 
+def entry_field(entry, name, default=None):
+    """Read a field from either a feedparser dict or a custom SimpleNamespace."""
+    if isinstance(entry, dict):
+        return entry.get(name, default)
+    return getattr(entry, name, default)
+
+
 def collect(feeds, seen, days, limit=MAX_CANDIDATES):
-    found, urls = [], set()
+    """Gather a round-robin shortlist so no single feed crowds out the others."""
+    found, urls, parsed = [], set(), {}
     for source, url in feeds:
-        if len(found) >= limit:
-            break
         print("Reading feed:", url, flush=True)
         try:
             raw, ctype = fetch_bytes(url)
@@ -388,45 +394,61 @@ def collect(feeds, seen, days, limit=MAX_CANDIDATES):
                 entries = feedparser.parse(raw).entries
         except (requests.RequestException, ValueError):
             entries = []
+        parsed[url] = entries
         if not entries:
             print("  nothing usable from", source, flush=True)
-            continue
-        taken = checked = 0
-        for idx, e in enumerate(entries):
-            if taken >= 3 or checked >= 12 or len(found) >= limit:
+
+    cursors = {url: 0 for _, url in feeds}
+    for round_no in range(2):
+        for source, url in feeds:
+            if len(found) >= limit:
                 break
-            date = e.get("published_parsed") or e.get("updated_parsed")
-            if date:
-                if time.time() - calendar.timegm(date) > days * 86400:
+            entries = parsed[url]
+            idx, checked, taken = cursors[url], 0, 0
+            while idx < len(entries) and taken < 1 and checked < 12 and len(found) < limit:
+                e = entries[idx]
+                idx += 1
+                date = (entry_field(e, "published_parsed")
+                        or entry_field(e, "updated_parsed"))
+                if date:
+                    # Slow, high-value sources publish rarely; keep their latest
+                    # essay eligible until it is shown (then `seen` suppresses it).
+                    window = 90 if url in (MARKS_URL, MAUBOUSSIN_URL, OPENALEX_URL) else days
+                    if time.time() - calendar.timegm(date) > window * 86400:
+                        continue
+                elif url not in UNDATED_FEEDS or idx >= 5:
                     continue
-            elif url not in UNDATED_FEEDS or idx >= 5:
-                continue
-            link = canonical(e.get("link", ""))
-            if not link.startswith("http") or link in seen or link in urls:
-                continue
-            if "/videos/" in link:  # Aeon video pages are not reading pieces
-                continue
-            body = e.content[0].value if e.get("content") else e.get("summary", "")
-            # OpenAlex abstracts are complete; publisher DOI pages often block bots.
-            if url == OPENALEX_URL and len(body.split()) >= 120:
-                text = body
-            else:
-                checked += 1
-                text = page_text(link, body)
-            words = len(text.split())
-            if words < 300:
-                continue
-            urls.add(link)
-            found.append({
-                "title": plain(e.get("title", "Untitled"))[:300],
-                "link": link,
-                "source": source,
-                "text": text,
-                "words": words,
-                "minutes": max(1, round(words / WPM)),
-            })
-            taken += 1
-        print("  kept", taken, "from", source, flush=True)
+                link = canonical(entry_field(e, "link", ""))
+                if not link.startswith("http") or link in seen or link in urls:
+                    continue
+                if "/videos/" in link:  # Aeon video pages are not reading pieces
+                    continue
+                content = entry_field(e, "content")
+                body = (content[0].get("value", "") if content
+                        else entry_field(e, "summary", ""))
+                # OpenAlex abstracts are complete; publisher DOI pages often block bots.
+                if url == OPENALEX_URL and len(body.split()) >= 120:
+                    text = body
+                else:
+                    checked += 1
+                    text = page_text(link, body)
+                words = len(text.split())
+                if words < 300:
+                    continue
+                urls.add(link)
+                found.append({
+                    "title": plain(entry_field(e, "title", "Untitled"))[:300],
+                    "link": link,
+                    "source": source,
+                    "text": text,
+                    "words": words,
+                    "minutes": max(1, round(words / WPM)),
+                })
+                taken += 1
+            cursors[url] = idx
+            if taken:
+                print("  kept from", source, "round", round_no + 1, flush=True)
+    print("  collected", len(found), "candidates", flush=True)
     return found
 
 
