@@ -36,7 +36,21 @@ MIN_AXIS = 35             # quality gate on EACH of the two 50-point axes
 MAX_BYTES = 2_000_000
 HTTP_BUDGET = 18          # hard wall-clock budget per HTTP request (seconds)
 HISTORY_CAP = 2000
-USER_AGENT = "DailyReadingList/1.0"
+USER_AGENT = requests.utils.default_user_agent()
+NBER_USER_AGENT = "DailyReadingList/1.0"  # nber.org only serves this UA
+
+# Sources without RSS: dated, full-text HTML lists that we parse into feed entries.
+MAUBOUSSIN_URL = "https://www.eatonvance.com/insights/series/consilient-observer.html"
+MARKS_URL = "https://www.oaktreecapital.com/insights/memo"
+# Google Scholar has no public RSS and blocks automated access (429). OpenAlex
+# indexes the same scholarly literature with a free, key-less API.
+OPENALEX_URL = ("https://api.openalex.org/works?filter=from_publication_date:"
+                "2026-12-01,type:article&sort=cited_by_count:desc&per-page=8"
+                "&select=id,title,publication_date,doi,primary_location,"
+                "abstract_inverted_index,cited_by_count")
+KLARMAN_URL = ("https://news.google.com/rss/search?q=%22Seth+Klarman%22"
+               "&hl=en-US&gl=US&ceid=US:en")
+LIST_FEEDS = {MAUBOUSSIN_URL, MARKS_URL}
 
 # (source label, feed URL). All URLs verified reachable on 2026-12-30.
 FEEDS = {
@@ -45,6 +59,9 @@ FEEDS = {
         ("Farnam Street", "https://fs.blog/feed/"),
         ("Stratechery", "https://stratechery.com/feed/"),
         ("Works in Progress", "https://www.worksinprogress.news/feed"),
+        ("Mauboussin", MAUBOUSSIN_URL),
+        ("Howard Marks", MARKS_URL),
+        ("Seth Klarman", KLARMAN_URL),
     ],
     "weekend": [
         ("Quanta Magazine", "https://www.quantamagazine.org/feed/"),
@@ -55,6 +72,7 @@ FEEDS = {
         ("arXiv cs.AI", "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=8"),
         ("arXiv q-fin.GN", "https://rss.arxiv.org/rss/q-fin.GN"),
         ("NBER", "https://www.nber.org/rss/new.xml"),
+        ("OpenAlex", OPENALEX_URL),
     ],
 }
 # NBER's RSS has no dates but is ordered newest-first; allow only its first few entries.
@@ -120,8 +138,9 @@ def kind(day):
 def fetch_bytes(url):
     """Stream with a total wall-clock budget; requests' timeout is only per read."""
     deadline = time.monotonic() + HTTP_BUDGET
+    ua = NBER_USER_AGENT if "nber.org" in url else USER_AGENT
     with requests.get(url, timeout=(5, 8), stream=True,
-                      headers={"User-Agent": USER_AGENT}) as r:
+                      headers={"User-Agent": ua}) as r:
         r.raise_for_status()
         chunks, total = [], 0
         for chunk in r.iter_content(32768):
@@ -199,6 +218,133 @@ def plain(markup, only_main=False):
     return " ".join("".join(extractor.parts).split())
 
 
+class CMPTextExtractor(HTMLParser):
+    """Pull only AEM 'cmp-text' content blocks (Eaton Vance / Consilient Observer)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.skip = 0
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        cls = dict(attrs).get("class", "")
+        if tag == "div":
+            if "cmp-text" in cls and self.depth == 0:
+                self.depth = 1
+            elif self.depth:
+                self.depth += 1
+        if tag in ("script", "style") and self.depth:
+            self.skip += 1
+        elif tag in BREAK_TAGS and self.depth and not self.skip:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self.depth:
+            self.depth -= 1
+        if tag in ("script", "style") and self.skip:
+            self.skip -= 1
+        elif tag in BREAK_TAGS and self.depth and not self.skip:
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if self.depth and not self.skip:
+            self.parts.append(data)
+
+
+def cmp_text(markup):
+    extractor = CMPTextExtractor()
+    try:
+        extractor.feed(markup)
+        extractor.close()
+    except Exception:
+        pass
+    return " ".join("".join(extractor.parts).split())
+
+
+def mauboussin_entries(markup):
+    """Read the dated Consilient Observer article list as feed-like entries."""
+    entries = []
+    pattern = re.compile(
+        r'href="(/insights/consilient-observer/[^"]+\.html)"[^>]*'
+        r'data-analytics-value="Link\|Consilient Observer\|([^"]+)"[^>]*>(.*?)'
+        r'</a>\s*<div class="sub-header">\s*(\d{1,2} [A-Z][a-z]+ 20\d\d)\s*</div>'
+        r'(?:\s*<div class="description">(.*?)</div>)?',
+        re.S,
+    )
+    for m in pattern.finditer(markup):
+        link = "https://www.eatonvance.com" + m.group(1)
+        title = html.unescape(m.group(2)).strip()
+        try:
+            published = time.strptime(m.group(4), "%d %B %Y")
+        except ValueError:
+            continue
+        entries.append(SimpleNamespace(
+            title=title, link=link, published_parsed=published,
+            summary=plain(m.group(5) or ""),
+        ))
+    return entries
+
+
+def marks_entries(markup):
+    """Read Howard Marks' memos from Oaktree's embedded JSON list."""
+    m = re.search(r'data-items="([^"]+)"', markup)
+    if not m:
+        return []
+    try:
+        items = json.loads(html.unescape(m.group(1)))
+    except ValueError:
+        return []
+    entries = []
+    for x in items:
+        if x.get("CategoryText") != "memos" or not x.get("MoreLink"):
+            continue
+        if "/memo-podcast/" in x["MoreLink"] or "(Audio)" in str(x.get("Title", "")):
+            continue
+        try:
+            published = time.strptime(x["IsoDate"][:10], "%Y-%m-%d")
+        except (KeyError, ValueError):
+            continue
+        entries.append(SimpleNamespace(
+            title=str(x.get("Title", "Untitled")),
+            link="https://www.oaktreecapital.com" + x["MoreLink"],
+            published_parsed=published,
+            summary="",
+        ))
+    return entries
+
+
+def openalex_entries(raw):
+    """Turn OpenAlex scholarly works into feed-like entries with abstracts."""
+    try:
+        results = json.loads(raw)["results"]
+    except (ValueError, KeyError, TypeError):
+        return []
+    entries = []
+    for w in results:
+        try:
+            published = time.strptime(w["publication_date"][:10], "%Y-%m-%d")
+        except (KeyError, ValueError):
+            continue
+        inv = w.get("abstract_inverted_index") or {}
+        positions = [pos for poss in inv.values() for pos in poss]
+        words = [""] * (max(positions) + 1) if positions else []
+        for word, poss in inv.items():
+            for pos in poss:
+                if pos < len(words):
+                    words[pos] = word
+        link = ((w.get("primary_location") or {}).get("landing_page_url")
+                or ("https://doi.org/" + w["doi"] if w.get("doi") else "")
+                or "https://openalex.org/" + str(w.get("id", "")).rsplit("/", 1)[-1])
+        entries.append(SimpleNamespace(
+            title=str(w.get("title") or "Untitled"),
+            link=link,
+            published_parsed=published,
+            summary=" ".join(words),
+        ))
+    return entries
+
+
 def canonical(link):
     link = link.split("#", 1)[0]
     return re.sub(r"([?&])(utm_[^&=]+|ref|source)=[^&]*", "", link)
@@ -209,8 +355,12 @@ def page_text(link, backup):
     try:
         raw, ctype = fetch_bytes(link)
         markup = decode_html(raw, ctype)
-        article = plain(markup, only_main=True)
-        full = plain(markup)
+        if "/insights/consilient-observer/" in link:
+            article = cmp_text(markup)
+            full = article
+        else:
+            article = plain(markup, only_main=True)
+            full = plain(markup)
     except (requests.RequestException, ValueError):
         article, full = "", ""
     # Prefer clean <article>/<main> text for accurate word counts, but never
@@ -227,16 +377,23 @@ def collect(feeds, seen, days, limit=MAX_CANDIDATES):
             break
         print("Reading feed:", url, flush=True)
         try:
-            raw, _ = fetch_bytes(url)
-            entries = feedparser.parse(raw).entries
+            raw, ctype = fetch_bytes(url)
+            if url == MAUBOUSSIN_URL:
+                entries = mauboussin_entries(decode_html(raw, ctype))
+            elif url == MARKS_URL:
+                entries = marks_entries(decode_html(raw, ctype))
+            elif url == OPENALEX_URL:
+                entries = openalex_entries(raw)
+            else:
+                entries = feedparser.parse(raw).entries
         except (requests.RequestException, ValueError):
             entries = []
         if not entries:
             print("  nothing usable from", source, flush=True)
             continue
-        taken = 0
+        taken = checked = 0
         for idx, e in enumerate(entries):
-            if taken >= 3 or len(found) >= limit:
+            if taken >= 3 or checked >= 12 or len(found) >= limit:
                 break
             date = e.get("published_parsed") or e.get("updated_parsed")
             if date:
@@ -250,7 +407,12 @@ def collect(feeds, seen, days, limit=MAX_CANDIDATES):
             if "/videos/" in link:  # Aeon video pages are not reading pieces
                 continue
             body = e.content[0].value if e.get("content") else e.get("summary", "")
-            text = page_text(link, body)
+            # OpenAlex abstracts are complete; publisher DOI pages often block bots.
+            if url == OPENALEX_URL and len(body.split()) >= 120:
+                text = body
+            else:
+                checked += 1
+                text = page_text(link, body)
             words = len(text.split())
             if words < 300:
                 continue
@@ -657,6 +819,25 @@ def self_test():
                   and plain(sample) == plain(sample, only_main=True))
             check("decode_html() handles cp1252 without mojibake",
                   decode_html("caf\xe9".encode("cp1252"), "text/html") == "café")
+            check("Mauboussin list parser reads dated essays",
+                  len(mauboussin_entries(
+                      '<a href="/insights/consilient-observer/x.html" '
+                      'data-analytics-value="Link|Consilient Observer|X">X</a>'
+                      '<div class="sub-header"> 23 December 2026 </div>'
+                      '<div class="description"><p>Summary.</p></div>')) == 1)
+            check("Howard Marks list parser skips audio",
+                  len(marks_entries('data-items="' + html.escape(dumps([
+                      {"Title": "Memo", "IsoDate": "2026-11-11T08:00:00Z",
+                       "MoreLink": "/insights/memo/memo", "CategoryText": "memos"},
+                      {"Title": "Memo (Audio)", "IsoDate": "2026-11-11T08:00:00Z",
+                       "MoreLink": "/insights/memo-podcast/memo", "CategoryText": "memos"},
+                  ]), quote=True) + '"')) == 1)
+            check("OpenAlex parser rebuilds abstract",
+                  openalex_entries(dumps({"results": [{
+                      "title": "Paper", "publication_date": "2026-12-21",
+                      "doi": "10.1/x", "primary_location": {"landing_page_url": "https://doi.org/10.1/x"},
+                      "abstract_inverted_index": {"Good": [0], "research": [1]},
+                  }]}))[0].summary == "Good research")
             class BigResponse:
                 headers = {"Content-Type": "text/html"}
                 def __enter__(self):
