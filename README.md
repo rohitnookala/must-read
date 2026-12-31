@@ -2,9 +2,9 @@
 
 A calm, mobile-first daily reading page published to GitHub Pages using the Gemini free tier. Open it on your phone and read in peace.
 
-- Weekdays: Damodaran, Farnam Street, Stratechery, Works in Progress, **Mauboussin / Consilient Observer**, **Howard Marks memos**, and **Seth Klarman** news coverage — investing, business, strategy, thinking
-- Weekends: Quanta Magazine, Aeon, Works in Progress — science, CS, fascinating essays
-- Every other Saturday from 2 Jan 2027: a research paper from arXiv cs.AI, arXiv q-fin.GN, NBER, and **OpenAlex** scholarly articles (Google Scholar equivalent)
+- Weekdays (finance-first): **Mauboussin / Consilient Observer**, **Howard Marks memos**, **Damodaran**, **Of Dollars and Data**, **A Wealth of Common Sense**, **Seth Klarman** news coverage, plus **Farnam Street** for thinking — financial analysis, investing, and markets take up to 8 of the 12 candidate slots and win equal-score ties
+- Weekends (non-finance only): Quanta Magazine, Aeon, Works in Progress, Stratechery — science, CS, strategy, fascinating essays
+- Every other Saturday from 2 Jan 2027: a research paper from arXiv q-fin.GN, arXiv q-fin.RM, NBER, **OpenAlex** Economics/Finance papers (Google Scholar equivalent), and arXiv cs.AI
 - Daily at 05:00 IST and 05:40 IST (backup schedule), both before 07:00 IST, plus manual runs at any time
 - Shows the top pick with a direct **Read the essay** link, why it's worth your time, evidence, score bars, and a full list of every scored candidate
 
@@ -34,7 +34,7 @@ Note: scheduled GitHub Actions runs can occasionally be delayed or dropped, and 
 ## Source notes
 
 - **Consilient Observer (Mauboussin):** Morgan Stanley's own URL (`morganstanley.com/im/en-us/individual-investor/insights/series/consilient-observer.html`) returns Akamai `403` to automated requests, so the script reads the same dated, full-text essays from Morgan Stanley's Eaton Vance mirror (`eatonvance.com/insights/series/consilient-observer.html`).
-- **Google Scholar:** Scholar has no public RSS and rate-limits automated requests (`429`), so research uses the free, key-less **OpenAlex** API, which indexes the same scholarly literature and supplies abstracts.
+- **Google Scholar:** Scholar has no public RSS and rate-limits automated requests (`429`), so research uses the free, key-less **OpenAlex** API filtered to `primary_topic.field.id:20` (Economics, Econometrics and Finance), which indexes the same scholarly literature and supplies abstracts.
 - **Seth Klarman:** Baupost letters are private. The source is Google News RSS for `"Seth Klarman"`, but Google News article links resolve to a JavaScript shell to bots, so most items fail the 300-word minimum and are skipped rather than shown as broken links. Klarman coverage will appear when a resolvable long-form article is available.
 
 ## Tuning and local checks

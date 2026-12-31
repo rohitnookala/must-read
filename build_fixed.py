@@ -31,6 +31,7 @@ TARGET_MINUTES = 15       # preferred length, used as tie-breaker
 MIN_WORDS = 600           # shorter than this is a teaser, not a 15-min read
 MAX_TEXT_CHARS = 6000     # cap per piece sent to Gemini (free-tier TPM)
 MAX_CANDIDATES = 12       # cap total pieces per Gemini call
+FINANCE_QUOTA = 8         # at least 8 of the 12 candidates come from finance sources
 MIN_TOTAL = 75            # quality gate: insight + factual (calibrated on live feeds)
 MIN_AXIS = 35             # quality gate on EACH of the two 50-point axes
 MAX_BYTES = 2_000_000
@@ -44,35 +45,46 @@ MAUBOUSSIN_URL = "https://www.eatonvance.com/insights/series/consilient-observer
 MARKS_URL = "https://www.oaktreecapital.com/insights/memo"
 # Google Scholar has no public RSS and blocks automated access (429). OpenAlex
 # indexes the same scholarly literature with a free, key-less API.
+# OpenAlex field 20 = "Economics, Econometrics and Finance" (finance research).
 OPENALEX_URL = ("https://api.openalex.org/works?filter=from_publication_date:"
-                "2026-12-01,type:article&sort=cited_by_count:desc&per-page=8"
+                "2026-08-01,type:article,primary_topic.field.id:20"
+                "&sort=cited_by_count:desc&per-page=10"
                 "&select=id,title,publication_date,doi,primary_location,"
                 "abstract_inverted_index,cited_by_count")
 KLARMAN_URL = ("https://news.google.com/rss/search?q=%22Seth+Klarman%22"
                "&hl=en-US&gl=US&ceid=US:en")
 LIST_FEEDS = {MAUBOUSSIN_URL, MARKS_URL}
 
+FINANCE_SOURCES = {
+    "Damodaran", "Mauboussin", "Howard Marks", "Seth Klarman",
+    "Of Dollars and Data", "A Wealth of Common Sense",
+    "arXiv q-fin.GN", "arXiv q-fin.RM", "NBER", "OpenAlex",
+}
+
 # (source label, feed URL). All URLs verified reachable on 2026-12-30.
+# Finance analysis and research sources come first and hold most candidate slots.
 FEEDS = {
     "weekday": [
-        ("Damodaran", "https://aswathdamodaran.blogspot.com/feeds/posts/default"),
-        ("Farnam Street", "https://fs.blog/feed/"),
-        ("Stratechery", "https://stratechery.com/feed/"),
-        ("Works in Progress", "https://www.worksinprogress.news/feed"),
         ("Mauboussin", MAUBOUSSIN_URL),
         ("Howard Marks", MARKS_URL),
+        ("Damodaran", "https://aswathdamodaran.blogspot.com/feeds/posts/default"),
+        ("Of Dollars and Data", "https://ofdollarsanddata.com/feed/"),
+        ("A Wealth of Common Sense", "https://awealthofcommonsense.com/feed/"),
         ("Seth Klarman", KLARMAN_URL),
+        ("Farnam Street", "https://fs.blog/feed/"),
     ],
     "weekend": [
         ("Quanta Magazine", "https://www.quantamagazine.org/feed/"),
         ("Aeon", "https://aeon.co/feed.rss"),
         ("Works in Progress", "https://www.worksinprogress.news/feed"),
+        ("Stratechery", "https://stratechery.com/feed/"),
     ],
     "paper": [
-        ("arXiv cs.AI", "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=8"),
         ("arXiv q-fin.GN", "https://rss.arxiv.org/rss/q-fin.GN"),
+        ("arXiv q-fin.RM", "https://rss.arxiv.org/rss/q-fin.RM"),
         ("NBER", "https://www.nber.org/rss/new.xml"),
         ("OpenAlex", OPENALEX_URL),
+        ("arXiv cs.AI", "https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=8"),
     ],
 }
 # NBER's RSS has no dates but is ordered newest-first; allow only its first few entries.
@@ -83,7 +95,8 @@ Score each piece out of 100 as two separate 50-point axes:
 
 INSIGHT (0-50):
 - Original, non-obvious thesis or useful synthesis (+20)
-- Concrete mechanisms, examples, or decision relevance (+15)
+- Concrete mechanisms, examples, or decision relevance (+15). Give preference to
+  financial analysis, financial research, investing, and economic substance.
 - Substantial, self-contained essay of roughly 10-25 minutes at 220 wpm (+15).
   Penalize short teasers, listicles, thin news notes, and padded or rambling text.
 
@@ -399,55 +412,64 @@ def collect(feeds, seen, days, limit=MAX_CANDIDATES):
             print("  nothing usable from", source, flush=True)
 
     cursors = {url: 0 for _, url in feeds}
-    for round_no in range(2):
-        for source, url in feeds:
-            if len(found) >= limit:
-                break
-            entries = parsed[url]
-            idx, checked, taken = cursors[url], 0, 0
-            while idx < len(entries) and taken < 1 and checked < 12 and len(found) < limit:
-                e = entries[idx]
-                idx += 1
-                date = (entry_field(e, "published_parsed")
-                        or entry_field(e, "updated_parsed"))
-                if date:
-                    # Slow, high-value sources publish rarely; keep their latest
-                    # essay eligible until it is shown (then `seen` suppresses it).
-                    window = 90 if url in (MARKS_URL, MAUBOUSSIN_URL, OPENALEX_URL) else days
-                    if time.time() - calendar.timegm(date) > window * 86400:
+    feed_taken = {url: 0 for _, url in feeds}
+    # Two phases: finance analysis/research fills up to FINANCE_QUOTA slots first,
+    # then the remaining slots go round-robin to every source for variety.
+    phases = [(min(FINANCE_QUOTA, limit), True, 2), (limit, False, 3)]
+    for quota, finance_only, rounds in phases:
+        for round_no in range(rounds):
+            for source, url in feeds:
+                if len(found) >= quota:
+                    break
+                if finance_only and source not in FINANCE_SOURCES:
+                    continue
+                entries = parsed[url]
+                idx, checked, taken = cursors[url], 0, 0
+                while (idx < len(entries) and taken < 1 and checked < 12
+                       and feed_taken[url] < 3 and len(found) < quota):
+                    e = entries[idx]
+                    idx += 1
+                    date = (entry_field(e, "published_parsed")
+                            or entry_field(e, "updated_parsed"))
+                    if date:
+                        # Slow, high-value sources publish rarely; keep their latest
+                        # essay eligible until it is shown (then `seen` suppresses it).
+                        window = 90 if url in (MARKS_URL, MAUBOUSSIN_URL, OPENALEX_URL) else days
+                        if time.time() - calendar.timegm(date) > window * 86400:
+                            continue
+                    elif url not in UNDATED_FEEDS or idx >= 5:
                         continue
-                elif url not in UNDATED_FEEDS or idx >= 5:
-                    continue
-                link = canonical(entry_field(e, "link", ""))
-                if not link.startswith("http") or link in seen or link in urls:
-                    continue
-                if "/videos/" in link:  # Aeon video pages are not reading pieces
-                    continue
-                content = entry_field(e, "content")
-                body = (content[0].get("value", "") if content
-                        else entry_field(e, "summary", ""))
-                # OpenAlex abstracts are complete; publisher DOI pages often block bots.
-                if url == OPENALEX_URL and len(body.split()) >= 120:
-                    text = body
-                else:
-                    checked += 1
-                    text = page_text(link, body)
-                words = len(text.split())
-                if words < 300:
-                    continue
-                urls.add(link)
-                found.append({
-                    "title": plain(entry_field(e, "title", "Untitled"))[:300],
-                    "link": link,
-                    "source": source,
-                    "text": text,
-                    "words": words,
-                    "minutes": max(1, round(words / WPM)),
-                })
-                taken += 1
-            cursors[url] = idx
-            if taken:
-                print("  kept from", source, "round", round_no + 1, flush=True)
+                    link = canonical(entry_field(e, "link", ""))
+                    if not link.startswith("http") or link in seen or link in urls:
+                        continue
+                    if "/videos/" in link:  # Aeon video pages are not reading pieces
+                        continue
+                    content = entry_field(e, "content")
+                    body = (content[0].get("value", "") if content
+                            else entry_field(e, "summary", ""))
+                    # OpenAlex abstracts are complete; publisher DOI pages often block bots.
+                    if url == OPENALEX_URL and len(body.split()) >= 120:
+                        text = body
+                    else:
+                        checked += 1
+                        text = page_text(link, body)
+                    words = len(text.split())
+                    if words < 300:
+                        continue
+                    urls.add(link)
+                    found.append({
+                        "title": plain(entry_field(e, "title", "Untitled"))[:300],
+                        "link": link,
+                        "source": source,
+                        "text": text,
+                        "words": words,
+                        "minutes": max(1, round(words / WPM)),
+                    })
+                    taken += 1
+                    feed_taken[url] += 1
+                cursors[url] = idx
+                if taken:
+                    print("  kept from", source, "round", round_no + 1, flush=True)
     print("  collected", len(found), "candidates", flush=True)
     return found
 
@@ -579,9 +601,11 @@ def evaluate(items, marks):
                      "why": " ".join(str(m.get("why", "")).split())[:240],
                      "evidence": " ".join(str(m.get("evidence", "")).split())[:240],
                      "reason": reason}
-    # Best first; balanced scores, then closest to ~15 min, then shorter, then link.
+    # Best first; finance wins equal-score ties, then balanced scores, then ~15 min.
     eligible = [p for p in scored.values() if not p["reason"]]
-    eligible.sort(key=lambda p: (-p["score"], -min(p["insight"], p["factual"]),
+    eligible.sort(key=lambda p: (-p["score"],
+                                 -(p["source"] in FINANCE_SOURCES),
+                                 -min(p["insight"], p["factual"]),
                                  abs(p["minutes"] - TARGET_MINUTES), p["minutes"], p["link"]))
     picks = ([p for p in eligible if p["score"] >= 95 or p["score"] == eligible[0]["score"]]
              if eligible else [])
@@ -834,6 +858,17 @@ def self_test():
             os.chdir(d)
 
             print("Self-test: parser, decoding, and guards", flush=True)
+            weekday = {s for s, _ in orig["FEEDS"]["weekday"]}
+            weekend = {s for s, _ in orig["FEEDS"]["weekend"]}
+            paper = {s for s, _ in orig["FEEDS"]["paper"]}
+            check("weekday feed drops Stratechery and Works in Progress",
+                  "Stratechery" not in weekday and "Works in Progress" not in weekday
+                  and "Farnam Street" in weekday)
+            check("weekend feed is non-finance only",
+                  not (weekend & FINANCE_SOURCES)
+                  and {"Stratechery", "Works in Progress"} <= weekend)
+            check("paper feed keeps finance research and arXiv cs.AI",
+                  {"arXiv cs.AI", "arXiv q-fin.GN", "OpenAlex"} <= paper)
             sample = make_article("T")
             check("plain() strips nav/footer/scripts",
                   "Menu Home" not in plain(sample)
