@@ -470,6 +470,51 @@ def collect(feeds, seen, days, limit=MAX_CANDIDATES):
                 cursors[url] = idx
                 if taken:
                     print("  kept from", source, "round", round_no + 1, flush=True)
+
+    # A finance source with no candidate today still owes its latest published
+    # article to the scoring list, even if an earlier run recorded that link in
+    # history.json. Once it appears in scored candidates, history keeps it.
+    for source, url in feeds:
+        if source not in FINANCE_SOURCES or feed_taken[url] or len(found) >= limit + 3:
+            continue
+        entries = parsed[url]
+        checked = 0
+        for idx, e in enumerate(entries):
+            if checked >= 12 or feed_taken[url]:
+                break
+            date = (entry_field(e, "published_parsed")
+                    or entry_field(e, "updated_parsed"))
+            if date:
+                # The newest article from any finance source stays eligible for
+                # up to 90 days until it appears in the scoring list.
+                if time.time() - calendar.timegm(date) > 90 * 86400:
+                    continue
+            elif url not in UNDATED_FEEDS or idx >= 5:
+                continue
+            link = canonical(entry_field(e, "link", ""))
+            if not link.startswith("http") or link in urls:
+                continue
+            content = entry_field(e, "content")
+            body = (content[0].get("value", "") if content
+                    else entry_field(e, "summary", ""))
+            if url == OPENALEX_URL and len(body.split()) >= 120:
+                text = body
+            else:
+                checked += 1
+                text = page_text(link, body)
+            if len(text.split()) < 300:
+                continue
+            urls.add(link)
+            found.append({
+                "title": plain(entry_field(e, "title", "Untitled"))[:300],
+                "link": link,
+                "source": source,
+                "text": text,
+                "words": len(text.split()),
+                "minutes": max(1, round(len(text.split()) / WPM)),
+            })
+            feed_taken[url] += 1
+            print("  kept latest unscored from", source, flush=True)
     print("  collected", len(found), "candidates", flush=True)
     return found
 
@@ -876,6 +921,9 @@ def self_test():
                   and plain(sample) == plain(sample, only_main=True))
             check("decode_html() handles cp1252 without mojibake",
                   decode_html("caf\xe9".encode("cp1252"), "text/html") == "café")
+            check("finance source's latest article returns even if in history",
+                  len(collect([("Damodaran", "https://feed.test/1")],
+                              {e["link"] for e in entries}, 14)) == 1)
             check("Mauboussin list parser reads dated essays",
                   len(mauboussin_entries(
                       '<a href="/insights/consilient-observer/x.html" '
