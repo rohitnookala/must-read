@@ -388,7 +388,7 @@ def entry_field(entry, name, default=None):
     return getattr(entry, name, default)
 
 
-def collect(feeds, seen, days=90, limit=MAX_CANDIDATES):
+def collect(feeds, seen, days=14, limit=MAX_CANDIDATES):
     """Gather a round-robin shortlist so no single feed crowds out the others."""
     found, urls, parsed = [], set(), {}
     for source, url in feeds:
@@ -1190,9 +1190,14 @@ def main(argv=None):
     print("India date:", today, "category:", category, flush=True)
 
     feeds = FEEDS[category]
-    items = collect(feeds, seen, 90)
+    items = collect(feeds, seen, 14)
     considered = [p["link"] for p in items]
     if len(items) < 4:  # quiet week: widen the window instead of giving up
+        more = collect(feeds, seen | set(considered), 60,
+                       limit=MAX_CANDIDATES - len(items))
+        items += more
+        considered += [p["link"] for p in more]
+    if len(items) < 4:  # still quiet: widen further
         more = collect(feeds, seen | set(considered), 90,
                        limit=MAX_CANDIDATES - len(items))
         items += more
