@@ -1,6 +1,8 @@
 {
  "date": "2027-01-01",
- "status": "no_pick",
+ "status": "picked",
  "category": "weekday",
- "candidates": 5
+ "title": "Which Is Easier: Top 1% Income or Top 1% Wealth?",
+ "link": "https://ofdollarsanddata.com/top-1pct-income-or-top-1pct-wealth/",
+ "score": 80
 }
