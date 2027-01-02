@@ -753,24 +753,25 @@ ARCHIVE_CSS = """
 .drawer.open{display:block}
 .drawer-backdrop{position:absolute;inset:0;border:0;width:100%;padding:0;background:rgba(20,18,15,.45);cursor:default}
 .drawer-panel{position:relative;width:min(340px,88vw);height:100%;overflow:auto;background:var(--sidebar-bg);
-  border-right:1px solid var(--line);padding:18px 16px 32px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  border-right:1px solid var(--line);padding:18px 14px 32px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between}
 .drawer-close{border:0;background:none;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:2px 8px}
-.side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:20px 6px 10px}
-.drawer-panel .side-title:first-of-type,.sidebar .side-title:first-of-type{margin-top:0}
+.side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:24px 10px 10px}
+.drawer-panel .side-title{margin-top:22px}
 .today-link{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:11px;background:var(--accent-soft);
-  color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:8px}
+  color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:12px}
 .today-link.active{box-shadow:inset 3px 0 0 var(--accent)}
 .day-list{display:grid;gap:4px}
-.day-link{display:block;padding:11px 14px 11px 15px;border-radius:11px;color:var(--ink);text-decoration:none;
+.day-link{display:block;padding:12px 14px 12px 14px;border-radius:11px;color:var(--ink);text-decoration:none;
   border-left:3px solid transparent}
 .day-link:hover{background:var(--surface)}
 .day-link.active{background:var(--surface);border-left-color:var(--accent)}
 .day-link .day-date{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
-.day-link .day-title{display:block;font-size:13px;line-height:1.4;color:var(--muted);margin-top:4px;
+.day-link .day-title{display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:5px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .day-link.active .day-title{color:var(--ink)}
-.side-foot{margin-top:26px;padding:16px 6px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+.side-foot{margin-top:24px;padding:16px 10px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.55}
+.brand{padding:2px 10px}
 .sidebar{display:none}
 header{padding:34px 0 22px;margin-bottom:28px}
 h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times New Roman",serif}
@@ -778,7 +779,7 @@ h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times 
   .topbar,.drawer{display:none!important}
   .app{display:flex;min-height:100vh;max-width:none;margin:0}
   .sidebar{display:block;position:sticky;top:0;flex:none;width:280px;height:100vh;overflow:auto;
-    background:var(--sidebar-bg);border-right:1px solid var(--line);padding:22px 16px 30px}
+    background:var(--sidebar-bg);border-right:1px solid var(--line);padding:24px 14px 32px}
   .wrap{flex:1;min-width:0;max-width:860px;margin:0 auto;padding:0 48px 80px}
   header{padding:56px 0 28px;margin-bottom:36px}
 }
@@ -790,9 +791,10 @@ def sidebar_html(root, today):
     """Mobile top bar + slide-over archive drawer."""
     root = html.escape(root, quote=True)
     brand = f'<a class="brand" href="{root}/index.html"><i>M</i> Must read</a>'
+    active = " active" if root == "." else ""
     body = (
         f'<div class="side-title">Archive</div>'
-        f'<a class="today-link" href="{root}/index.html">Today\'s page</a>'
+        f'<a class="today-link{active}" href="{root}/index.html">Today\'s page</a>'
         f'<div class="day-list"></div>'
         f'<div class="side-foot">Every day\'s full page, kept here so you can always go back and read what you missed.</div>'
     )
@@ -811,10 +813,11 @@ def sidebar_html(root, today):
 
 def desktop_sidebar_html(root, today):
     root = html.escape(root, quote=True)
+    active = " active" if root == "." else ""
     return (
         f'<a class="brand" href="{root}/index.html"><i>M</i> Must read</a>'
         f'<div class="side-title">Archive</div>'
-        f'<a class="today-link" href="{root}/index.html">Today\'s page</a>'
+        f'<a class="today-link{active}" href="{root}/index.html">Today\'s page</a>'
         f'<div class="day-list"></div>'
         f'<div class="side-foot">Every day\'s full page, kept here so you can always go back and read what you missed.</div>'
     )

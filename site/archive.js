@@ -7,20 +7,6 @@
   const currentDay = body.dataset.day || "";
   const drawer = document.getElementById("archive-drawer");
   const lists = document.querySelectorAll(".day-list");
-  const todayLinks = document.querySelectorAll(".today-link");
-
-  function todayIST() {
-    try {
-      const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
-      }).formatToParts(new Date());
-      const p = {};
-      parts.forEach(function (x) { p[x.type] = x.value; });
-      return p.year + "-" + p.month + "-" + p.day;
-    } catch (e) {
-      return "";
-    }
-  }
 
   function setOpen(open) {
     if (!drawer) return;
@@ -38,17 +24,12 @@
     if (e.key === "Escape") setOpen(false);
   });
 
-  const todayIso = todayIST();
-  todayLinks.forEach(function (link) {
-    if (currentDay && currentDay === todayIso) link.classList.add("active");
-  });
-
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function render(entries) {
     const days = entries.filter(function (e) {
-      return /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && e.date !== todayIso;
+      return /^\d{4}-\d{2}-\d{2}$/.test(e.date || "");
     });
     lists.forEach(function (list) {
       list.replaceChildren();
