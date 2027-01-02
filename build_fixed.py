@@ -39,7 +39,7 @@ HTTP_BUDGET = 18          # hard wall-clock budget per HTTP request (seconds)
 HISTORY_CAP = 2000
 USER_AGENT = requests.utils.default_user_agent()
 NBER_USER_AGENT = "DailyReadingList/1.0"  # nber.org only serves this UA
-CACHE_TAG = "20270102f"  # bump when CSS/JS/archive chrome changes, to bust browser caches
+CACHE_TAG = "20270102g"  # bump when CSS/JS/archive chrome changes, to bust browser caches
 
 # Sources without RSS: dated, full-text HTML lists that we parse into feed entries.
 MAUBOUSSIN_URL = "https://www.eatonvance.com/insights/series/consilient-observer.html"
@@ -726,16 +726,17 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:20px;color:var(--muted);font-weight:400}
 details[open] summary::after{content:"\\2212"}
 .candidates{margin-top:20px;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:64px 1fr;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;align-items:start}
+.row{display:grid;grid-template-columns:80px 1fr;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;align-items:start}
 .row.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
-.row .num{font:700 21px/1.4 Georgia,serif;letter-spacing:-.02em;color:var(--accent)}
+.row .num{font:700 21px/1.4 Georgia,serif;letter-spacing:-.02em;color:var(--accent);white-space:nowrap}
+.row .num .of100{font:500 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;color:var(--muted);margin-left:4px}
 .row a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;letter-spacing:-.005em;overflow-wrap:anywhere}
 .row a:hover{color:var(--accent);text-decoration:underline}
 .row .sub{color:var(--muted);font-size:12px;line-height:1.6;letter-spacing:.005em;margin-top:6px}
 .tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin-right:7px;vertical-align:1px;background:var(--line);color:var(--muted)}
 .tag.pick{background:var(--accent);color:#fff}
 footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.65;letter-spacing:.01em}
-@media(max-width:520px){.card{padding:24px 20px}.cta{width:100%;justify-content:center}.row{grid-template-columns:48px 1fr;gap:12px;padding:14px}}
+@media(max-width:520px){.card{padding:24px 20px}.cta{width:100%;justify-content:center}.row{grid-template-columns:76px 1fr;gap:12px;padding:14px}}
 @media print{.cta,details{display:none}body{background:#fff}}
 """
 
@@ -879,7 +880,7 @@ def render(picks, today, category, rows=None, root="."):
                    else f'<span class="tag">{html.escape(r.get("status",""))}</span>')
             lines.append(
                 f'<div class="row{" top" if r.get("selected") else ""}">'
-                f'<div class="num">{score}</div><div>{tag}'
+                f'<div class="num">{score}<span class="of100"> of 100</span></div><div>{tag}'
                 f'<a href="{html.escape(r["link"], quote=True)}">'
                 f'{html.escape(r["title"])}</a><div class="sub">{sub}</div>{detail}</div></div>'
             )
@@ -1158,9 +1159,9 @@ def self_test():
             day_path = f"site/days/{today_iso}.html"
             check("open details uses a real CSS minus escape, not an octal-mangled '2'",
                   'content:"\\2212"' in PAGE_CSS and "\x91" not in PAGE_CSS)
-            check("candidate scores are plain numbers with no 'of 100' caption",
+            check("candidate scores show a properly spaced 'of 100', never glued",
                   "<small>of 100</small>" not in page
-                  and re.search(r'<div class="num">\d+</div>', page) is not None)
+                  and re.search(r'<div class="num">\d+<span class="of100"> of 100</span></div>', page) is not None)
             check("writes archive day page, manifest, drawer and sidebar",
                   os.path.isfile(day_path)
                   and os.path.isfile("site/days/manifest.json")
