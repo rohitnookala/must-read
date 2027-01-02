@@ -725,8 +725,7 @@ details[open] summary::after{content:"\2212"}
 .candidates{margin-top:18px;display:grid;gap:10px}
 .row{display:grid;grid-template-columns:64px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;align-items:start}
 .row.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
-.row .num{font:700 20px/1.2 Georgia,serif;color:var(--accent)}
-.row .num small{display:block;font:500 11px/1.4 -apple-system,sans-serif;color:var(--muted);margin-top:3px}
+.row .num{font:700 20px/1.4 Georgia,serif;color:var(--accent)}
 .row a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 .row a:hover{color:var(--accent);text-decoration:underline}
 .row .sub{color:var(--muted);font-size:12px;margin-top:4px}
@@ -877,7 +876,7 @@ def render(picks, today, category, rows=None, root="."):
                    else f'<span class="tag">{html.escape(r.get("status",""))}</span>')
             lines.append(
                 f'<div class="row{" top" if r.get("selected") else ""}">'
-                f'<div class="num">{score}<small>of 100</small></div><div>{tag}'
+                f'<div class="num">{score}</div><div>{tag}'
                 f'<a href="{html.escape(r["link"], quote=True)}">'
                 f'{html.escape(r["title"])}</a><div class="sub">{sub}</div>{detail}</div></div>'
             )
