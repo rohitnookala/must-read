@@ -39,7 +39,7 @@ HTTP_BUDGET = 18          # hard wall-clock budget per HTTP request (seconds)
 HISTORY_CAP = 2000
 USER_AGENT = requests.utils.default_user_agent()
 NBER_USER_AGENT = "DailyReadingList/1.0"  # nber.org only serves this UA
-CACHE_TAG = "20270102e"  # bump when CSS/JS/archive chrome changes, to bust browser caches
+CACHE_TAG = "20270102f"  # bump when CSS/JS/archive chrome changes, to bust browser caches
 
 # Sources without RSS: dated, full-text HTML lists that we parse into feed entries.
 MAUBOUSSIN_URL = "https://www.eatonvance.com/insights/series/consilient-observer.html"
@@ -1158,6 +1158,9 @@ def self_test():
             day_path = f"site/days/{today_iso}.html"
             check("open details uses a real CSS minus escape, not an octal-mangled '2'",
                   'content:"\\2212"' in PAGE_CSS and "\x91" not in PAGE_CSS)
+            check("candidate scores are plain numbers with no 'of 100' caption",
+                  "<small>of 100</small>" not in page
+                  and re.search(r'<div class="num">\d+</div>', page) is not None)
             check("writes archive day page, manifest, drawer and sidebar",
                   os.path.isfile(day_path)
                   and os.path.isfile("site/days/manifest.json")
