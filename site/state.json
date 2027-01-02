@@ -1,8 +1,8 @@
 {
- "date": "2027-01-01",
+ "date": "2027-01-02",
  "status": "picked",
- "category": "weekday",
- "title": "Which Is Easier: Top 1% Income or Top 1% Wealth?",
- "link": "https://ofdollarsanddata.com/top-1pct-income-or-top-1pct-wealth/",
- "score": 78
+ "category": "paper",
+ "title": "Silent Influence: How Minimal Inter-Agent Context Shapes LLM Behavior",
+ "link": "https://arxiv.org/abs/2612.51184v1",
+ "score": 82
 }
