@@ -685,8 +685,8 @@ def choose(items, marks):
 
 PAGE_CSS = """
 :root{color-scheme:light dark;--bg:#faf8f4;--surface:#fffdf9;--ink:#1d1b18;--muted:#6c655c;
---line:#e7e1d7;--accent:#b5502a;--accent-soft:#f9ece5;--good:#2f6f52;--shadow:0 12px 36px rgba(29,27,24,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--ink:#f2ede4;--muted:#a9a095;
+--line:#e7e1d7;--sidebar-bg:#f2eee7;--accent:#b5502a;--accent-soft:#f9ece5;--good:#2f6f52;--shadow:0 12px 36px rgba(29,27,24,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--sidebar-bg:#191715;--ink:#f2ede4;--muted:#a9a095;
 --line:#322e29;--accent:#e58a62;--accent-soft:#2f231d;--good:#7cc6a2;--shadow:0 12px 36px rgba(0,0,0,.3)}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -738,56 +738,85 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 """
 
 ARCHIVE_CSS = """
-.app{display:grid;grid-template-columns:210px minmax(0,1fr);gap:38px;max-width:1040px;margin:0 auto;padding:0 20px 64px}
-.wrap{max-width:720px;padding:0}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px 16px;padding:44px 0 24px;margin-bottom:32px}
+/* Mobile-first: compact top bar + full-height slide-over archive drawer.
+   On desktop (>=900px) the archive becomes a persistent, roomy left sidebar. */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  height:56px;padding:0 18px;background:var(--sidebar-bg);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:9px;font:700 16px/1 Georgia,serif;color:var(--ink);
+  text-decoration:none;letter-spacing:-.01em}
+.brand i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;
+  background:var(--accent);color:#fff;font:700 14px/1 Georgia,serif;font-style:normal}
+.archive-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface);color:var(--ink);font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+.archive-btn:hover{border-color:var(--accent);color:var(--accent)}
+.drawer{position:fixed;inset:0;z-index:40;display:none}
+.drawer.open{display:block}
+.drawer-backdrop{position:absolute;inset:0;border:0;width:100%;padding:0;background:rgba(20,18,15,.45);cursor:default}
+.drawer-panel{position:relative;width:min(340px,88vw);height:100%;overflow:auto;background:var(--sidebar-bg);
+  border-right:1px solid var(--line);padding:18px 16px 32px;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.drawer-close{border:0;background:none;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:2px 8px}
+.side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:20px 6px 10px}
+.drawer-panel .side-title:first-of-type,.sidebar .side-title:first-of-type{margin-top:0}
+.today-link{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:11px;background:var(--accent-soft);
+  color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:8px}
+.today-link.active{box-shadow:inset 3px 0 0 var(--accent)}
+.day-list{display:grid;gap:4px}
+.day-link{display:block;padding:11px 14px 11px 15px;border-radius:11px;color:var(--ink);text-decoration:none;
+  border-left:3px solid transparent}
+.day-link:hover{background:var(--surface)}
+.day-link.active{background:var(--surface);border-left-color:var(--accent)}
+.day-link .day-date{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.day-link .day-title{display:block;font-size:13px;line-height:1.4;color:var(--muted);margin-top:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.day-link.active .day-title{color:var(--ink)}
+.side-foot{margin-top:26px;padding:16px 6px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+.sidebar{display:none}
+header{padding:34px 0 22px;margin-bottom:28px}
 h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times New Roman",serif}
-.read-box{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
-.read-box input{width:15px;height:15px;accent-color:var(--good);cursor:pointer;margin:0}
-.read-box input:checked + span{color:var(--good)}
-.sidebar{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:46px 0 24px 20px;border-left:1px solid var(--line)}
-.side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
-.today-link{display:block;color:var(--muted);font-size:12px;text-decoration:none;margin:0 0 12px}
-.today-link:hover{color:var(--accent)}
-#day-list{display:grid;gap:2px}
-.day-row{display:flex;align-items:center;gap:6px;border-radius:8px;padding:5px 6px;margin-left:-6px}
-.day-row:hover{background:var(--accent-soft)}
-.day-row.active{background:var(--accent-soft)}
-.day-row input[type=checkbox]{width:14px;height:14px;accent-color:var(--good);cursor:pointer;flex:none;margin:0}
-.day-link{flex:1;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.day-link.active{color:var(--accent);font-weight:700}
-.day-link.read{color:var(--good)}
-.day-link .tick{color:var(--good);font-weight:800;margin-right:4px}
-.day-link .day-date{font-weight:700;margin-right:5px}
-.day-link .day-title{color:var(--muted);font-weight:400}
-.day-link.read .day-title{color:var(--good);opacity:.85}
-.sync-box{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.sidebar details{margin:0;border:0;padding:0;background:none}
-.sidebar summary{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.sync-box p{font-size:11px;line-height:1.45;color:var(--muted);margin:10px 0}
-.sync-box input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12px}
-.sync-box button{margin-top:8px;padding:6px 11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
-.sync-box button.secondary{background:var(--line);color:var(--ink)}
-#sync-status{font-size:11px;color:var(--muted);margin-top:7px}
-@media(max-width:820px){.app{display:flex;flex-direction:column;padding:0 20px 56px}.wrap{order:1}.sidebar{order:2;position:static;max-height:none;overflow:visible;padding:22px 0 0;border-left:0;border-top:1px solid var(--line);margin-top:8px}#day-list{max-height:none}}
-@media print{.sidebar{display:none}}
+@media(min-width:900px){
+  .topbar,.drawer{display:none!important}
+  .app{display:flex;min-height:100vh;max-width:none;margin:0}
+  .sidebar{display:block;position:sticky;top:0;flex:none;width:280px;height:100vh;overflow:auto;
+    background:var(--sidebar-bg);border-right:1px solid var(--line);padding:22px 16px 30px}
+  .wrap{flex:1;min-width:0;max-width:860px;margin:0 auto;padding:0 48px 80px}
+  header{padding:56px 0 28px;margin-bottom:36px}
+}
+@media print{.topbar,.drawer,.sidebar{display:none!important}.app{display:block}}
 """
 
 
 def sidebar_html(root, today):
+    """Mobile top bar + slide-over archive drawer."""
+    root = html.escape(root, quote=True)
+    brand = f'<a class="brand" href="{root}/index.html"><i>M</i> Must read</a>'
+    body = (
+        f'<div class="side-title">Archive</div>'
+        f'<a class="today-link" href="{root}/index.html">Today\'s page</a>'
+        f'<div class="day-list"></div>'
+        f'<div class="side-foot">Every day\'s full page, kept here so you can always go back and read what you missed.</div>'
+    )
+    return (
+        f'<div class="topbar">{brand}'
+        f'<button class="archive-btn" id="archive-open" type="button" aria-label="Open archive">'
+        f'<span aria-hidden="true">☰</span> Archive</button></div>'
+        f'<div class="drawer" id="archive-drawer">'
+        f'<button class="drawer-backdrop" id="archive-backdrop" type="button" aria-label="Close archive"></button>'
+        f'<div class="drawer-panel"><div class="drawer-head">'
+        f'<span class="brand"><i>M</i> Must read</span>'
+        f'<button class="drawer-close" id="archive-close" type="button" aria-label="Close">×</button>'
+        f'</div>{body}</div></div>'
+    )
+
+
+def desktop_sidebar_html(root, today):
     root = html.escape(root, quote=True)
     return (
-        f'<div class="side-title">Past days</div>'
-        f'<div id="day-list"><a class="today-link" href="{root}/index.html">↑ Today\'s page</a></div>'
-        f'<details class="sync-box"><summary>Sync read ticks</summary>'
-        f'<p>Ticks are saved in this browser by default. To save them on the website itself '
-        f'(and see them on every device), paste a fine-grained GitHub token with '
-        f'<b>Contents: read/write</b> for <code>rohitnookala/must-read</code>. '
-        f'The token stays only in this browser and is never put in the site files.</p>'
-        f'<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_...">'
-        f'<button id="gh-connect" type="button">Connect</button> '
-        f'<button id="gh-disconnect" class="secondary" type="button">Disconnect</button>'
-        f'<div id="sync-status"></div></details>'
+        f'<a class="brand" href="{root}/index.html"><i>M</i> Must read</a>'
+        f'<div class="side-title">Archive</div>'
+        f'<a class="today-link" href="{root}/index.html">Today\'s page</a>'
+        f'<div class="day-list"></div>'
+        f'<div class="side-foot">Every day\'s full page, kept here so you can always go back and read what you missed.</div>'
     )
 
 
@@ -859,11 +888,10 @@ def render(picks, today, category, rows=None, root="."):
 <title>Must read — {today:%d %b %Y}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23b5502a'/><text x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='Georgia'>M</text></svg>">
 <style>{PAGE_CSS}{ARCHIVE_CSS}</style></head><body data-day="{today.isoformat()}" data-root="{root}" data-repo="rohitnookala/must-read">
-<div class="app"><aside class="sidebar">{sidebar_html(root, today)}</aside>
+{sidebar_html(root, today)}
+<div class="app"><aside class="sidebar">{desktop_sidebar_html(root, today)}</aside>
 <div class="wrap">
-<header><h1>{today:%A, %d %b %Y}</h1>
-<label class="read-box"><input type="checkbox" id="read-today"> <span>I've read this</span></label>
-</header><main>{lead}{candidate_rows}</main>
+<header><h1>{today:%A, %d %b %Y}</h1></header><main>{lead}{candidate_rows}</main>
 <footer>Curated automatically from hand-picked feeds · Weekdays: finance, investing &amp; thinking · Weekends: science &amp; ideas (non-finance) · One must-read per day</footer>
 </div></div><script src="{root}/archive.js" defer></script></body></html>
 """
@@ -1122,14 +1150,15 @@ def self_test():
                   and "prefers-color-scheme:dark" in page)
             today_iso = dt.datetime.now(IST).date().isoformat()
             day_path = f"site/days/{today_iso}.html"
-            check("writes archive day page, manifest, sidebar and read tick",
+            check("writes archive day page, manifest, drawer and sidebar",
                   os.path.isfile(day_path)
                   and os.path.isfile("site/days/manifest.json")
                   and any(e["date"] == today_iso and e["title"] == "Essay One"
                           for e in json.load(open("site/days/manifest.json", encoding="utf-8")))
-                  and 'id="read-today"' in page
                   and '<header><h1>' + dt.datetime.now(IST).date().strftime("%A, %d %b %Y") + '</h1>' in page
                   and "One good read" not in page
+                  and 'id="read-today"' not in page
+                  and 'id="archive-drawer"' in page
                   and 'class="sidebar"' in page
                   and 'src="./archive.js"' in page
                   and 'src="../archive.js"' in open(day_path, encoding="utf-8").read()

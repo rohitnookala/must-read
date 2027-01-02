@@ -7,8 +7,7 @@ A calm, mobile-first daily reading page published to GitHub Pages using the Gemi
 - Every other Saturday from 2 Jan 2027: a research paper from arXiv q-fin.GN, arXiv q-fin.RM, NBER, **OpenAlex** Economics/Finance papers (Google Scholar equivalent), and arXiv cs.AI
 - Daily at 00:00, 05:00, 05:40 and 06:30 IST (backup schedules), all before 07:00 IST, plus manual runs at any time
 - Shows the top pick with a direct **Read the essay** link, why it's worth your time, evidence, score bars, and a full list of every scored candidate
-- Archive sidebar with every previous day's full page, plus an **I've read this** tick box on each page that also shows a ✓ in the sidebar
-- Ticks are saved in your browser by default; optionally paste a fine-grained GitHub token (`Contents: read/write` for this repo) in **Sync read ticks** to store them in `site/read.json` on the website and share them across devices
+- Archive of every previous day's full page (from 1 Jan 2027): a roomy left sidebar on desktop (like Gemini/OpenAI) and a slide-over **Archive** drawer on mobile, each entry showing the date and that day's article title
 
 ## One-time setup (GitHub)
 

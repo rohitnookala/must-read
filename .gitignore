@@ -2,5 +2,4 @@ site/*
 !site/index.html
 !site/state.json
 !site/archive.js
-!site/read.json
 !site/days/
