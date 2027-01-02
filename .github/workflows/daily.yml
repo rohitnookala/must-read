@@ -5,6 +5,7 @@ on:
     # All times IST (UTC+5:30). GitHub cron is best-effort and may be delayed/dropped,
     # so several backups are scheduled; concurrency prevents double publishing.
     - cron: "30 18 * * *"   # 00:00 IST
+    - cron: "30 22 * * *"   # 04:00 IST
     - cron: "30 23 * * *"   # 05:00 IST
     - cron: "10 0 * * *"    # 05:40 IST
     - cron: "0 1 * * *"     # 06:30 IST (last backup before 07:00 IST)
