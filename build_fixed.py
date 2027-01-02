@@ -721,7 +721,7 @@ details{margin-top:44px;border-top:1px solid var(--line);padding-top:22px}
 summary{cursor:pointer;font-size:15px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:20px;color:var(--muted);font-weight:400}
-details[open] summary::after{content:"\2212"}
+details[open] summary::after{content:"\\2212"}
 .candidates{margin-top:18px;display:grid;gap:10px}
 .row{display:grid;grid-template-columns:64px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;align-items:start}
 .row.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
@@ -1152,6 +1152,8 @@ def self_test():
                   and "prefers-color-scheme:dark" in page)
             today_iso = dt.datetime.now(IST).date().isoformat()
             day_path = f"site/days/{today_iso}.html"
+            check("open details uses a real CSS minus escape, not an octal-mangled '2'",
+                  'content:"\\2212"' in PAGE_CSS and "\x91" not in PAGE_CSS)
             check("writes archive day page, manifest, drawer and sidebar",
                   os.path.isfile(day_path)
                   and os.path.isfile("site/days/manifest.json")
