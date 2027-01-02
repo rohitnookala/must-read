@@ -5,6 +5,7 @@
   const body = document.body;
   const root = body.dataset.root || ".";
   const currentDay = body.dataset.day || "";
+  const ver = body.dataset.ver || "";
   const drawer = document.getElementById("archive-drawer");
   const lists = document.querySelectorAll(".day-list");
 
@@ -59,7 +60,7 @@
 
   (async function init() {
     try {
-      const res = await fetch(root + "/days/manifest.json", { cache: "no-store" });
+      const res = await fetch(root + "/days/manifest.json" + (ver ? "?v=" + ver : ""), { cache: "no-store" });
       if (!res.ok) throw new Error("manifest " + res.status);
       const data = await res.json();
       render(Array.isArray(data) ? data : []);

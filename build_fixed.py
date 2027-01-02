@@ -39,6 +39,7 @@ HTTP_BUDGET = 18          # hard wall-clock budget per HTTP request (seconds)
 HISTORY_CAP = 2000
 USER_AGENT = requests.utils.default_user_agent()
 NBER_USER_AGENT = "DailyReadingList/1.0"  # nber.org only serves this UA
+CACHE_TAG = "20270102d"  # bump when CSS/JS/archive chrome changes, to bust browser caches
 
 # Sources without RSS: dated, full-text HTML lists that we parse into feed entries.
 MAUBOUSSIN_URL = "https://www.eatonvance.com/insights/series/consilient-observer.html"
@@ -886,16 +887,17 @@ def render(picks, today, category, rows=None, root="."):
     root = html.escape(root, quote=True)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="description" content="One thoughtfully chosen daily read with scores and links.">
 <title>Must read — {today:%d %b %Y}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23b5502a'/><text x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='Georgia'>M</text></svg>">
-<style>{PAGE_CSS}{ARCHIVE_CSS}</style></head><body data-day="{today.isoformat()}" data-root="{root}" data-repo="rohitnookala/must-read">
+<style>{PAGE_CSS}{ARCHIVE_CSS}</style></head><body data-day="{today.isoformat()}" data-root="{root}" data-repo="rohitnookala/must-read" data-ver="{CACHE_TAG}">
 {sidebar_html(root, today)}
 <div class="app"><aside class="sidebar">{desktop_sidebar_html(root, today)}</aside>
 <div class="wrap">
 <header><h1>{today:%A, %d %b %Y}</h1></header><main>{lead}{candidate_rows}</main>
 <footer>Curated automatically from hand-picked feeds · Weekdays: finance, investing &amp; thinking · Weekends: science &amp; ideas (non-finance) · One must-read per day</footer>
-</div></div><script src="{root}/archive.js" defer></script></body></html>
+</div></div><script src="{root}/archive.js?v={CACHE_TAG}" defer></script></body></html>
 """
 
 
@@ -1164,8 +1166,8 @@ def self_test():
                   and 'id="read-today"' not in page
                   and 'id="archive-drawer"' in page
                   and 'class="sidebar"' in page
-                  and 'src="./archive.js"' in page
-                  and 'src="../archive.js"' in open(day_path, encoding="utf-8").read()
+                  and 'src="./archive.js?v=' + CACHE_TAG + '"' in page
+                  and 'src="../archive.js?v=' + CACHE_TAG + '"' in open(day_path, encoding="utf-8").read()
                   and 'href="../index.html"' in open(day_path, encoding="utf-8").read())
 
             print("Self-test: ties at the top only when truly equal", flush=True)
