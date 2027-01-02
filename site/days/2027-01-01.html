@@ -10,50 +10,52 @@
 @media (prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--sidebar-bg:#191715;--ink:#f2ede4;--muted:#a9a095;
 --line:#322e29;--accent:#e58a62;--accent-soft:#2f231d;--good:#7cc6a2;--shadow:0 12px 36px rgba(0,0,0,.3)}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html{-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--bg);color:var(--ink);text-align:left;word-spacing:.015em;
+  font-kerning:normal;-webkit-font-smoothing:antialiased;overflow-wrap:break-word;
+  font:400 16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2{text-wrap:balance}
+p,li{text-wrap:pretty}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px 64px}
 header{padding:52px 0 28px;border-bottom:1px solid var(--line);margin-bottom:36px}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-h1{font:700 clamp(34px,7vw,48px)/1.12 Georgia,"Iowan Old Style","Times New Roman",serif;margin:10px 0 12px;letter-spacing:-.02em}
-.date{color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pill{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 11px;font-size:12px;font-weight:600;letter-spacing:.03em}
+h1{font:700 clamp(30px,5vw,38px)/1.2 Georgia,"Iowan Old Style","Times New Roman",serif;margin:0;letter-spacing:-.02em}
 .picks{list-style:none;margin:0;padding:0;display:grid;gap:26px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow)}
-.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
-.card h2{font:700 clamp(24px,5vw,31px)/1.22 Georgia,"Iowan Old Style",serif;margin:0 0 10px;letter-spacing:-.01em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:30px 32px;box-shadow:var(--shadow)}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.card h2{font:700 clamp(24px,4.4vw,30px)/1.28 Georgia,"Iowan Old Style",serif;margin:0 0 12px;letter-spacing:-.015em;word-spacing:0}
 .card h2 a{color:var(--ink);text-decoration:none}
 .card h2 a:hover{color:var(--accent)}
-.meta{color:var(--muted);font-size:14px;margin:0 0 18px}
-.scores{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 20px}
-.badge{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:10px;padding:7px 13px;font-weight:700;font-size:18px;line-height:1}
+.meta{color:var(--muted);font-size:13px;line-height:1.6;letter-spacing:.005em;margin:0 0 22px}
+.scores{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:0 0 24px}
+.badge{display:inline-flex;align-items:baseline;gap:4px;background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:18px;line-height:1;letter-spacing:-.01em}
 .badge span{font-size:11px;font-weight:600;opacity:.85}
-.axes{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;flex:1;min-width:240px}
-.axis label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+.axes{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;flex:1;min-width:240px}
+.axis label{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.01em;color:var(--muted);margin-bottom:6px}
 .bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--good);border-radius:999px}
-.prose p{margin:0 0 12px}
-.prose .label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
-.evidence{color:var(--muted);font-size:14px;border-left:2px solid var(--line);padding-left:12px}
-.cta{display:inline-flex;align-items:center;gap:8px;margin-top:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:13px 22px;border-radius:12px}
+.prose .label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.prose p{font-size:16px;line-height:1.72;margin:0 0 16px;letter-spacing:.002em}
+.prose p:last-child{margin-bottom:0}
+.evidence{color:var(--muted);font-size:14px;line-height:1.65;border-left:2px solid var(--line);padding-left:14px}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px;letter-spacing:.01em;padding:13px 22px;border-radius:12px}
 .cta:hover{filter:brightness(.93)}
-.empty{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;color:var(--muted)}
-details{margin-top:44px;border-top:1px solid var(--line);padding-top:22px}
-summary{cursor:pointer;font-size:15px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;color:var(--muted);line-height:1.65}
+details{margin-top:40px;border-top:1px solid var(--line);padding-top:24px}
+summary{cursor:pointer;font-size:15px;font-weight:700;letter-spacing:-.005em;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:20px;color:var(--muted);font-weight:400}
 details[open] summary::after{content:"\2212"}
-.candidates{margin-top:18px;display:grid;gap:10px}
-.row{display:grid;grid-template-columns:64px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;align-items:start}
+.candidates{margin-top:20px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px 1fr;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;align-items:start}
 .row.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
-.row .num{font:700 20px/1.4 Georgia,serif;color:var(--accent)}
-.row a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.row .num{font:700 21px/1.4 Georgia,serif;letter-spacing:-.02em;color:var(--accent)}
+.row a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:1.45;letter-spacing:-.005em;overflow-wrap:anywhere}
 .row a:hover{color:var(--accent);text-decoration:underline}
-.row .sub{color:var(--muted);font-size:12px;margin-top:4px}
-.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-right:6px;background:var(--line);color:var(--muted)}
+.row .sub{color:var(--muted);font-size:12px;line-height:1.6;letter-spacing:.005em;margin-top:6px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin-right:7px;vertical-align:1px;background:var(--line);color:var(--muted)}
 .tag.pick{background:var(--accent);color:#fff}
-footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-@media(max-width:520px){header{padding:36px 0 22px}.card{padding:22px 18px}.cta{width:100%;justify-content:center}.row{grid-template-columns:54px 1fr;gap:10px;padding:12px}}
+footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.65;letter-spacing:.01em}
+@media(max-width:520px){.card{padding:24px 20px}.cta{width:100%;justify-content:center}.row{grid-template-columns:48px 1fr;gap:12px;padding:14px}}
 @media print{.cta,details{display:none}body{background:#fff}}
 
 /* Mobile-first: compact top bar + full-height slide-over archive drawer.
@@ -61,11 +63,11 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   height:56px;padding:0 18px;background:var(--sidebar-bg);border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:9px;font:700 16px/1 Georgia,serif;color:var(--ink);
-  text-decoration:none;letter-spacing:-.01em}
+  text-decoration:none;letter-spacing:-.01em;word-spacing:.02em}
 .brand i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;
-  background:var(--accent);color:#fff;font:700 14px/1 Georgia,serif;font-style:normal}
+  background:var(--accent);color:#fff;font:700 14px/1 Georgia,serif;font-style:normal;letter-spacing:0}
 .archive-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);
-  border-radius:10px;background:var(--surface);color:var(--ink);font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+  border-radius:10px;background:var(--surface);color:var(--ink);font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.01em;cursor:pointer}
 .archive-btn:hover{border-color:var(--accent);color:var(--accent)}
 .drawer{position:fixed;inset:0;z-index:40;display:none}
 .drawer.open{display:block}
@@ -77,15 +79,15 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 .side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:24px 10px 10px}
 .drawer-panel .side-title{margin-top:22px}
 .today-link{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:11px;background:var(--accent-soft);
-  color:var(--accent);font-weight:700;font-size:14px;text-decoration:none;margin-bottom:12px}
+  color:var(--accent);font-weight:700;font-size:14px;letter-spacing:-.005em;text-decoration:none;margin-bottom:12px}
 .today-link.active{box-shadow:inset 3px 0 0 var(--accent)}
 .day-list{display:grid;gap:4px}
 .day-link{display:block;padding:12px 14px 12px 14px;border-radius:11px;color:var(--ink);text-decoration:none;
   border-left:3px solid transparent}
 .day-link:hover{background:var(--surface)}
 .day-link.active{background:var(--surface);border-left-color:var(--accent)}
-.day-link .day-date{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
-.day-link .day-title{display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:5px;
+.day-link .day-date{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.day-link .day-title{display:block;font-size:13px;line-height:1.45;letter-spacing:-.005em;color:var(--muted);margin-top:5px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .day-link.active .day-title{color:var(--ink)}
 .side-foot{margin-top:24px;padding:16px 10px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.55}
@@ -102,7 +104,7 @@ h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times 
   header{padding:56px 0 28px;margin-bottom:36px}
 }
 @media print{.topbar,.drawer,.sidebar{display:none!important}.app{display:block}}
-</style></head><body data-day="2027-01-01" data-root=".." data-repo="rohitnookala/must-read" data-ver="20270102d">
+</style></head><body data-day="2027-01-01" data-root=".." data-repo="rohitnookala/must-read" data-ver="20270102e">
 <div class="topbar"><a class="brand" href="../index.html"><i>M</i> Must read</a><button class="archive-btn" id="archive-open" type="button" aria-label="Open archive"><span aria-hidden="true">☰</span> Archive</button></div><div class="drawer" id="archive-drawer"><button class="drawer-backdrop" id="archive-backdrop" type="button" aria-label="Close archive"></button><div class="drawer-panel"><div class="drawer-head"><span class="brand"><i>M</i> Must read</span><button class="drawer-close" id="archive-close" type="button" aria-label="Close">×</button></div><div class="side-title">Archive</div><a class="today-link" href="../index.html">Today's page</a><div class="day-list"></div><div class="side-foot">Every day's full page, kept here so you can always go back and read what you missed.</div></div></div>
 <div class="app"><aside class="sidebar"><a class="brand" href="../index.html"><i>M</i> Must read</a><div class="side-title">Archive</div><a class="today-link" href="../index.html">Today's page</a><div class="day-list"></div><div class="side-foot">Every day's full page, kept here so you can always go back and read what you missed.</div></aside><div class="wrap"><div class="wrap">
 <header><h1>Friday, 01 Jan 2027</h1></header><main><ol class="picks"><li class="card"><div class="kicker">Today&#x27;s pick</div>
@@ -114,4 +116,4 @@ h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times 
 <div class="label">Why it's enjoyable</div><p class="evidence">Crisp, data-backed math and clear structure make a common financial question immediately illuminating.</p></div>
 <a class="cta" href="https://ofdollarsanddata.com/top-1pct-income-or-top-1pct-wealth/">Read the essay →</a></li></ol><details open><summary>All scored candidates (9)</summary><div class="candidates"><div class="row top"><div class="num">78<small>of 100</small></div><div><span class="tag pick">PICK</span><a href="https://ofdollarsanddata.com/top-1pct-income-or-top-1pct-wealth/">Which Is Easier: Top 1% Income or Top 1% Wealth?</a><div class="sub">insight 31/40 · enlighten 20/25 · enjoy 19/25 · lasting 8/10 · 1520w / ~7m · Of Dollars and Data</div><div class="sub"><em>Insight:</em> Reaching the top 1% of income is far easier than top 1% of wealth, which typically requires decades of compounding or owning assets that grow faster than a paycheck. <span style="color:var(--muted)">· <em>Enjoyable:</em> Crisp, data-backed math and clear structure make a common financial question immediately illuminating.</span></div></div></div><div class="row"><div class="num">70<small>of 100</small></div><div><span class="tag">good, not top</span><a href="https://www.oaktreecapital.com/insights/memo/a-layman-thinks-about-ai">A Layman Thinks About AI</a><div class="sub">insight 28/40 · enlighten 18/25 · enjoy 17/25 · lasting 7/10 · 6021w / ~27m · Howard Marks</div><div class="sub"><em>Insight:</em> Investing in AI requires getting many independent variables right simultaneously, making the combined probability of any single thesis very low. <span style="color:var(--muted)">· <em>Enjoyable:</em> Clear, humble, and engagingly written framing of AI&#x27;s mechanics and investment uncertainty.</span></div></div></div><div class="row"><div class="num">68<small>of 100</small></div><div><span class="tag">below 70</span><a href="https://ofdollarsanddata.com/the-end-of-an-era/">The End of an Era</a><div class="sub">insight 26/40 · enlighten 17/25 · enjoy 19/25 · lasting 6/10 · 1481w / ~7m · Of Dollars and Data</div><div class="sub"><em>Insight:</em> Google&#x27;s AI Overviews broke the fundamental contract of the internet by capturing answers without sending traffic back to the creators who produced them. <span style="color:var(--muted)">· <em>Enjoyable:</em> Candid, personal storytelling backed by stark traffic numbers that bring the shift in online publishing to life.</span></div></div></div><div class="row"><div class="num">59<small>of 100</small></div><div><span class="tag">below 70</span><a href="https://awealthofcommonsense.com/2026/12/an-average-year-in-the-stock-market/">An Average Year in the Stock Market?</a><div class="sub">insight 22/40 · enlighten 15/25 · enjoy 16/25 · lasting 6/10 · 566w / ~3m · A Wealth of Common Sense</div><div class="sub"><em>Insight:</em> The stock market&#x27;s ~10% long-term average return almost never happens in any single year, occurring only six or seven times in the past century. <span style="color:var(--muted)">· <em>Enjoyable:</em> Short, focused, and easy to read with a clean historical takeaway.</span></div></div></div><div class="row"><div class="num">44<small>of 100</small></div><div><span class="tag">below 70</span><a href="https://aswathdamodaran.blogspot.com/2026/12/teaching-in-ai-age-my-spring-2027.html">Teaching in the AI Age: My Spring 2027 Classes!</a><div class="sub">insight 16/40 · enlighten 11/25 · enjoy 13/25 · lasting 4/10 · 6608w / ~30m · Damodaran</div><div class="sub"><em>Insight:</em> In an AI age where content is cheap and abundant, valuable teaching focuses on exposing the messy thinking process rather than delivering summaries. <span style="color:var(--muted)">· <em>Enjoyable:</em> Warm and reflective opening on teaching, though the piece is primarily a course announcement.</span></div></div></div><div class="row"><div class="num">30<small>of 100</small></div><div><span class="tag">below 70</span><a href="https://awealthofcommonsense.com/2026/12/some-holiday-takes/">Some Holiday Takes</a><div class="sub">insight 8/40 · enlighten 6/25 · enjoy 14/25 · lasting 2/10 · 1088w / ~5m · A Wealth of Common Sense</div><div class="sub"><em>Insight:</em> Holiday enjoyment often rises again in middle age because parents get to relive the season through their children. <span style="color:var(--muted)">· <em>Enjoyable:</em> Light, breezy, and pleasant holiday musings, though largely casual pop-culture chatter.</span></div></div></div><div class="row"><div class="num">25<small>of 100</small></div><div><span class="tag">paywall/teaser</span><a href="https://www.eatonvance.com/insights/consilient-observer/investment-concentration-in-historical-context.html">Investment Concentration in Historical Context</a><div class="sub">insight 12/40 · enlighten 6/25 · enjoy 4/25 · lasting 3/10 · 1002w / ~5m · Mauboussin</div><div class="sub"><em>Insight:</em> The top ten U.S. companies&#x27; share of economic profit exceeds their share of market capitalization, suggesting concentration has economic justification. <span style="color:var(--muted)">· <em>Enjoyable:</em> Almost the entire text provided is legal disclaimers and website navigation rather than the actual report.</span></div></div></div><div class="row"><div class="num">15<small>of 100</small></div><div><span class="tag">paywall/teaser</span><a href="https://fs.blog/knowledge-project-podcast/joe-hudson/">Joe Hudson: How to Quiet Your Inner Critic Without Losing Your Edge</a><div class="sub">insight 5/40 · enlighten 3/25 · enjoy 5/25 · lasting 2/10 · 472w / ~2m · Farnam Street</div><div class="sub"><em>Insight:</em> none <span style="color:var(--muted)">· <em>Enjoyable:</em> A brief podcast teaser and membership pitch without the actual conversation or insights.</span></div></div></div><div class="row"><div class="num">14<small>of 100</small></div><div><span class="tag">paywall/teaser</span><a href="https://awealthofcommonsense.com/2026/12/animal-spirits-were-cooked/">Animal Spirits: We’re Cooked</a><div class="sub">insight 4/40 · enlighten 3/25 · enjoy 5/25 · lasting 2/10 · 864w / ~4m · A Wealth of Common Sense</div><div class="sub"><em>Insight:</em> none <span style="color:var(--muted)">· <em>Enjoyable:</em> Just a list of podcast headlines, embedded tweets, and sponsor copy with no narrative or analysis.</span></div></div></div></div></details></main>
 <footer>Curated automatically from hand-picked feeds · Weekdays: finance, investing &amp; thinking · Weekends: science &amp; ideas (non-finance) · One must-read per day</footer>
-</div></div><script src="../archive.js?v=20270102d" defer></script></body></html>
+</div></div><script src="../archive.js?v=20270102e" defer></script></body></html>
