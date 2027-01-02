@@ -5,8 +5,10 @@ A calm, mobile-first daily reading page published to GitHub Pages using the Gemi
 - Weekdays (finance-first): **Mauboussin / Consilient Observer**, **Howard Marks memos**, **Damodaran**, **Of Dollars and Data**, **A Wealth of Common Sense**, **Seth Klarman** news coverage, plus **Farnam Street** for thinking — financial analysis, investing, and markets take up to 8 of the 12 candidate slots and win equal-score ties
 - Weekends (non-finance only): Quanta Magazine, Aeon, Works in Progress, Stratechery — science, CS, strategy, fascinating essays
 - Every other Saturday from 2 Jan 2027: a research paper from arXiv q-fin.GN, arXiv q-fin.RM, NBER, **OpenAlex** Economics/Finance papers (Google Scholar equivalent), and arXiv cs.AI
-- Daily at 05:00 IST and 05:40 IST (backup schedule), both before 07:00 IST, plus manual runs at any time
+- Daily at 00:00, 05:00, 05:40 and 06:30 IST (backup schedules), all before 07:00 IST, plus manual runs at any time
 - Shows the top pick with a direct **Read the essay** link, why it's worth your time, evidence, score bars, and a full list of every scored candidate
+- Archive sidebar with every previous day's full page, plus an **I've read this** tick box on each page that also shows a ✓ in the sidebar
+- Ticks are saved in your browser by default; optionally paste a fine-grained GitHub token (`Contents: read/write` for this repo) in **Sync read ticks** to store them in `site/read.json` on the website and share them across devices
 
 ## One-time setup (GitHub)
 
@@ -39,6 +41,6 @@ Note: scheduled GitHub Actions runs can occasionally be delayed or dropped, and 
 
 ## Tuning and local checks
 
-- Quality floor: `MIN_TOTAL` and `MIN_AXIS` at the top of `build_fixed.py`. Every run prints each candidate's `insight+factual` scores.
+- Quality floor: `MIN_TOTAL`, `MIN_WORDS`, `SCORE_CAP_NO_INSIGHT` at the top of `build_fixed.py`. Every run prints each candidate's `insight+enlightenment+enjoyment+lasting_value` scores.
 - Offline self-test (no key, no network): `python build_fixed.py --self-test`
 - Local live run: `python -m pip install feedparser requests tzdata`, then `$env:GEMINI_API_KEY='your-key'; python build_fixed.py` (PowerShell).

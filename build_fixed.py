@@ -737,8 +737,57 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 @media print{.cta,details{display:none}body{background:#fff}}
 """
 
+ARCHIVE_CSS = """
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;max-width:1020px;margin:0 auto;padding:0 20px 64px}
+.wrap{max-width:none;padding:0}
+.sidebar{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 36px);overflow:auto;padding:22px 0 0}
+.side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.sidebar details{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.sidebar summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.sidebar summary::-webkit-details-marker{display:none}
+.sidebar summary::after{content:"+";font-size:16px;color:var(--muted);font-weight:400}
+.sidebar details[open] summary::after{content:"\\2212"}
+#day-list{display:grid;gap:5px;margin-top:12px;max-height:52vh;overflow:auto}
+.day-row{display:flex;align-items:center;gap:6px;border-radius:9px;padding:5px 7px}
+.day-row:hover{background:var(--accent-soft)}
+.day-row.active{background:var(--accent-soft)}
+.day-link{flex:1;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day-link.read{color:var(--good);font-weight:600}
+.day-link .tick{display:inline-block;color:var(--good);font-weight:800;margin-right:3px}
+.day-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--good);cursor:pointer;flex:none}
+.today-link{display:block;color:var(--accent);font-weight:700;font-size:13px;text-decoration:none;margin-bottom:10px}
+.read-box{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.read-box input{width:16px;height:16px;accent-color:var(--good);cursor:pointer}
+.sync-box p{font-size:11px;line-height:1.45;color:var(--muted);margin:10px 0}
+.sync-box input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12px}
+.sync-box button{margin-top:8px;padding:6px 11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.sync-box button.secondary{background:var(--line);color:var(--ink)}
+#sync-status{font-size:11px;color:var(--muted);margin-top:7px}
+@media(max-width:820px){.app{display:block;padding:0 20px 56px}.sidebar{position:static;max-height:none;overflow:visible;padding:20px 0 0}#day-list{max-height:34vh}}
+@media print{.sidebar{display:none}}
+"""
 
-def render(picks, today, category, rows=None):
+
+def sidebar_html(root, today):
+    root = html.escape(root, quote=True)
+    return (
+        f'<div class="side-title">Archive</div>'
+        f'<details id="days-details" open><summary>Browse days</summary>'
+        f'<div id="day-list"><a class="today-link" href="{root}/index.html">Today\'s page</a></div>'
+        f'</details>'
+        f'<details class="sync-box"><summary>Sync read ticks</summary>'
+        f'<p>Ticks are saved in this browser by default. To save them on the website itself '
+        f'(and see them on every device), paste a fine-grained GitHub token with '
+        f'<b>Contents: read/write</b> for <code>rohitnookala/must-read</code>. '
+        f'The token stays only in this browser and is never put in the site files.</p>'
+        f'<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_...">'
+        f'<button id="gh-connect" type="button">Connect</button> '
+        f'<button id="gh-disconnect" class="secondary" type="button">Disconnect</button>'
+        f'<div id="sync-status"></div></details>'
+    )
+
+
+def render(picks, today, category, rows=None, root="."):
     """Render a calm, mobile-first editorial reading page."""
     if picks:
         cards = []
@@ -799,18 +848,22 @@ def render(picks, today, category, rows=None):
         candidate_rows = (f'<details open><summary>All scored candidates ({len(rows)})</summary>'
                           f'<div class="candidates">{"".join(lines)}</div></details>')
 
+    root = html.escape(root, quote=True)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="One thoughtfully chosen daily read with scores and links.">
 <title>Must read — {today:%d %b %Y}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23b5502a'/><text x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='Georgia'>M</text></svg>">
-<style>{PAGE_CSS}</style></head><body><div class="wrap">
+<style>{PAGE_CSS}{ARCHIVE_CSS}</style></head><body data-day="{today.isoformat()}" data-root="{root}" data-repo="rohitnookala/must-read">
+<div class="app"><aside class="sidebar">{sidebar_html(root, today)}</aside>
+<div class="wrap">
 <header><div class="eyebrow">Must read · daily</div>
 <h1>One good read<br>for today.</h1>
 <div class="date"><span>{today:%A, %d %b %Y}</span><span class="pill">{html.escape(category)}</span></div>
+<label class="read-box"><input type="checkbox" id="read-today"> <span>I've read this</span></label>
 </header><main>{lead}{candidate_rows}</main>
 <footer>Curated automatically from hand-picked feeds · Weekdays: finance, investing &amp; thinking · Weekends: science &amp; ideas (non-finance) · One must-read per day</footer>
-</div></body></html>
+</div></div><script src="{root}/archive.js" defer></script></body></html>
 """
 
 
@@ -818,6 +871,36 @@ def write_page(content):
     os.makedirs("site", exist_ok=True)
     with open("site/index.html", "w", encoding="utf-8") as f:
         f.write(content)
+
+
+def load_manifest():
+    try:
+        with open("site/days/manifest.json", encoding="utf-8") as f:
+            data = json.load(f)
+        return {str(e["date"]): e for e in data if isinstance(e, dict) and "date" in e}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_day(today, category, picks, rows, root="."):
+    """Write today's page, its permanent archive copy, and the day manifest."""
+    page = render(picks, today, category, rows, root=root)
+    if root == ".":
+        write_page(page)
+        os.makedirs("site/days", exist_ok=True)
+        with open(f"site/days/{today.isoformat()}.html", "w", encoding="utf-8") as f:
+            f.write(render(picks, today, category, rows, root=".."))
+        manifest = load_manifest()
+        manifest[today.isoformat()] = {
+            "date": today.isoformat(),
+            "title": picks[0]["title"] if picks else "No qualifying pick",
+            "score": picks[0]["score"] if picks else None,
+            "source": picks[0]["source"] if picks else "",
+            "category": category,
+        }
+        with open("site/days/manifest.json", "w", encoding="utf-8") as f:
+            json.dump([manifest[d] for d in sorted(manifest, reverse=True)], f, indent=1)
+    return page
 
 
 def load_history():
@@ -1035,6 +1118,18 @@ def self_test():
             check("page has direct Read the essay button and responsive styling",
                   "Read the essay →" in page and "viewport" in page
                   and "prefers-color-scheme:dark" in page)
+            today_iso = dt.datetime.now(IST).date().isoformat()
+            day_path = f"site/days/{today_iso}.html"
+            check("writes archive day page, manifest, sidebar and read tick",
+                  os.path.isfile(day_path)
+                  and os.path.isfile("site/days/manifest.json")
+                  and any(e["date"] == today_iso and e["title"] == "Essay One"
+                          for e in json.load(open("site/days/manifest.json", encoding="utf-8")))
+                  and 'id="read-today"' in page
+                  and 'class="sidebar"' in page
+                  and 'src="./archive.js"' in page
+                  and 'src="../archive.js"' in open(day_path, encoding="utf-8").read()
+                  and 'href="../index.html"' in open(day_path, encoding="utf-8").read())
 
             print("Self-test: ties at the top only when truly equal", flush=True)
             os.remove("history.json")
@@ -1178,7 +1273,7 @@ def main(argv=None):
     today = dt.datetime.now(IST).date()
     category = kind(today)
     if not os.path.isfile("site/index.html"):
-        write_page(render([], today, category))
+        write_day(today, category, [], [])
     state = load_state()
     if (state.get("date") == today.isoformat()
             and state.get("status") in ("picked", "no_pick")
@@ -1219,7 +1314,7 @@ def main(argv=None):
         print(f"  scored {r.get('insight',0):2d}+{r.get('enlightenment',0):2d}+{r.get('enjoyment',0):2d}+{r.get('lasting_value',0):2d}={score_txt} | "
               f"{r['words']:5d}w | {r['status']:14s} | {r['title'][:70]}", flush=True)
     if not picks:
-        write_page(render([], today, category, rows))
+        write_day(today, category, [], rows)
         save_history(history + considered)
         save_state({"date": today.isoformat(), "status": "no_pick", "category": category,
                     "candidates": len(rows)})
@@ -1227,7 +1322,7 @@ def main(argv=None):
               "showing all scored candidates and keeping yesterday's pick.", flush=True)
         return 0
 
-    write_page(render(picks, today, category, rows))
+    write_day(today, category, picks, rows)
     # Record every candidate we evaluated so nothing repeats on later days.
     save_history(history + considered)
     save_state({"date": today.isoformat(), "status": "picked", "category": category,
