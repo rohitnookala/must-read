@@ -56,40 +56,44 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 @media(max-width:520px){header{padding:36px 0 22px}.card{padding:22px 18px}.cta{width:100%;justify-content:center}.row{grid-template-columns:54px 1fr;gap:10px;padding:12px}}
 @media print{.cta,details{display:none}body{background:#fff}}
 
-.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:34px;max-width:1020px;margin:0 auto;padding:0 20px 64px}
-.wrap{max-width:none;padding:0}
-.sidebar{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 36px);overflow:auto;padding:22px 0 0}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr);gap:38px;max-width:1040px;margin:0 auto;padding:0 20px 64px}
+.wrap{max-width:720px;padding:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px 16px;padding:44px 0 24px;margin-bottom:32px}
+h1{margin:0;font:700 clamp(28px,5vw,38px)/1.15 Georgia,"Iowan Old Style","Times New Roman",serif}
+.read-box{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+.read-box input{width:15px;height:15px;accent-color:var(--good);cursor:pointer;margin:0}
+.read-box input:checked + span{color:var(--good)}
+.sidebar{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:46px 0 24px 20px;border-left:1px solid var(--line)}
 .side-title{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
-.sidebar details{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;margin-bottom:12px}
-.sidebar summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
-.sidebar summary::-webkit-details-marker{display:none}
-.sidebar summary::after{content:"+";font-size:16px;color:var(--muted);font-weight:400}
-.sidebar details[open] summary::after{content:"\2212"}
-#day-list{display:grid;gap:5px;margin-top:12px;max-height:52vh;overflow:auto}
-.day-row{display:flex;align-items:center;gap:6px;border-radius:9px;padding:5px 7px}
+.today-link{display:block;color:var(--muted);font-size:12px;text-decoration:none;margin:0 0 12px}
+.today-link:hover{color:var(--accent)}
+#day-list{display:grid;gap:2px}
+.day-row{display:flex;align-items:center;gap:6px;border-radius:8px;padding:5px 6px;margin-left:-6px}
 .day-row:hover{background:var(--accent-soft)}
 .day-row.active{background:var(--accent-soft)}
+.day-row input[type=checkbox]{width:14px;height:14px;accent-color:var(--good);cursor:pointer;flex:none;margin:0}
 .day-link{flex:1;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.day-link.read{color:var(--good);font-weight:600}
-.day-link .tick{display:inline-block;color:var(--good);font-weight:800;margin-right:3px}
-.day-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--good);cursor:pointer;flex:none}
-.today-link{display:block;color:var(--accent);font-weight:700;font-size:13px;text-decoration:none;margin-bottom:10px}
-.read-box{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
-.read-box input{width:16px;height:16px;accent-color:var(--good);cursor:pointer}
+.day-link.active{color:var(--accent);font-weight:700}
+.day-link.read{color:var(--good)}
+.day-link .tick{color:var(--good);font-weight:800;margin-right:4px}
+.day-link .day-date{font-weight:700;margin-right:5px}
+.day-link .day-title{color:var(--muted);font-weight:400}
+.day-link.read .day-title{color:var(--good);opacity:.85}
+.sync-box{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sidebar details{margin:0;border:0;padding:0;background:none}
+.sidebar summary{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sync-box p{font-size:11px;line-height:1.45;color:var(--muted);margin:10px 0}
 .sync-box input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:12px}
 .sync-box button{margin-top:8px;padding:6px 11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
 .sync-box button.secondary{background:var(--line);color:var(--ink)}
 #sync-status{font-size:11px;color:var(--muted);margin-top:7px}
-@media(max-width:820px){.app{display:block;padding:0 20px 56px}.sidebar{position:static;max-height:none;overflow:visible;padding:20px 0 0}#day-list{max-height:34vh}}
+@media(max-width:820px){.app{display:flex;flex-direction:column;padding:0 20px 56px}.wrap{order:1}.sidebar{order:2;position:static;max-height:none;overflow:visible;padding:22px 0 0;border-left:0;border-top:1px solid var(--line);margin-top:8px}#day-list{max-height:none}}
 @media print{.sidebar{display:none}}
 </style></head><body data-day="2027-01-01" data-root=".." data-repo="rohitnookala/must-read">
-<div class="app"><aside class="sidebar"><div class="side-title">Archive</div><details id="days-details" open><summary>Browse days</summary><div id="day-list"><a class="today-link" href="../index.html">Today's page</a></div></details><details class="sync-box"><summary>Sync read ticks</summary><p>Ticks are saved in this browser by default. To save them on the website itself (and see them on every device), paste a fine-grained GitHub token with <b>Contents: read/write</b> for <code>rohitnookala/must-read</code>. The token stays only in this browser and is never put in the site files.</p><input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."><button id="gh-connect" type="button">Connect</button> <button id="gh-disconnect" class="secondary" type="button">Disconnect</button><div id="sync-status"></div></details></aside><div class="wrap"><div class="wrap">
-<header><div class="eyebrow">Must read Â· daily</div>
-<h1>One good read<br>for today.</h1>
-<div class="date"><span>Friday, 01 Jan 2027</span><span class="pill">weekday</span></div>
-</header>
-<label class="read-box"><input type="checkbox" id="read-today"> <span>I've read this</span></label><main><ol class="picks"><li class="card"><div class="kicker">Today&#x27;s pick</div>
+<div class="app"><aside class="sidebar"><div class="side-title">Past days</div><div id="day-list"><a class="today-link" href="../index.html">↑ Today's page</a></div><details class="sync-box"><summary>Sync read ticks</summary><p>Ticks are saved in this browser by default. To save them on the website itself (and see them on every device), paste a fine-grained GitHub token with <b>Contents: read/write</b> for <code>rohitnookala/must-read</code>. The token stays only in this browser and is never put in the site files.</p><input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."><button id="gh-connect" type="button">Connect</button> <button id="gh-disconnect" class="secondary" type="button">Disconnect</button><div id="sync-status"></div></details></aside><div class="wrap"><div class="wrap">
+<header><h1>Friday, 01 Jan 2027</h1>
+<label class="read-box"><input type="checkbox" id="read-today"> <span>I've read this</span></label>
+</header><main><ol class="picks"><li class="card"><div class="kicker">Today&#x27;s pick</div>
 <h2><a href="https://ofdollarsanddata.com/top-1pct-income-or-top-1pct-wealth/">Which Is Easier: Top 1% Income or Top 1% Wealth?</a></h2>
 <p class="meta">Of Dollars and Data Â· ~7 min read (1,520 words) Â· 31/40 insight + 20/25 enlightenment + 19/25 enjoyment + 8/10 lasting value = 78/100</p>
 <div class="scores"><div class="badge">78<span>/100</span></div>

@@ -69,15 +69,18 @@
     const todayLink = document.createElement("a");
     todayLink.className = "today-link";
     todayLink.href = root + "/index.html";
-    todayLink.textContent = "Today's page →";
+    todayLink.textContent = "↑ Today's page";
     list.replaceChildren(todayLink);
 
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     manifest.forEach(function (entry) {
       if (!validDate(entry.date)) return;
       const day = entry.date;
       const isRead = !!reads[day];
+      const isCurrent = day === currentDay;
       const row = document.createElement("div");
-      row.className = "day-row" + (day === currentDay ? " active" : "");
+      row.className = "day-row" + (isCurrent ? " active" : "");
 
       const box = document.createElement("input");
       box.type = "checkbox";
@@ -86,7 +89,7 @@
       box.addEventListener("change", function () { setRead(day, box.checked); });
 
       const link = document.createElement("a");
-      link.className = "day-link" + (isRead ? " read" : "");
+      link.className = "day-link" + (isCurrent ? " active" : "") + (isRead ? " read" : "");
       link.href = root + "/days/" + day + ".html";
       link.title = day + (entry.title ? " — " + entry.title : "");
       if (isRead) {
@@ -95,7 +98,16 @@
         tick.textContent = "✓";
         link.appendChild(tick);
       }
-      link.appendChild(document.createTextNode(day.slice(5) + (entry.title ? "  " + entry.title : "")));
+      const dateEl = document.createElement("span");
+      dateEl.className = "day-date";
+      dateEl.textContent = day.slice(8, 10) + " " + months[parseInt(day.slice(5, 7), 10) - 1];
+      link.appendChild(dateEl);
+      if (entry.title) {
+        const titleEl = document.createElement("span");
+        titleEl.className = "day-title";
+        titleEl.textContent = entry.title;
+        link.appendChild(titleEl);
+      }
 
       row.appendChild(box);
       row.appendChild(link);
